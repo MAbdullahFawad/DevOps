@@ -6,9 +6,14 @@ services:
       HOST: 0.0.0.0
       PORT: "5000"
     volumes:
-      # Optional: mount a locally trained bundle so the container can serve
-      # predictions. Empty/missing directory simply leaves model_ready=false.
+      # Trained bundle produced by make_bundle.py / the notebook.
       - ./backend/models:/app/models
+      # Demo fixtures: sample payload + benchmark CSVs read by /api/sample
+      # and /api/results (app.py resolves CSVs at BASE.parent == /
+      # inside the container, i.e. the repo root on the host).
+      - ./backend/test_payload.json:/app/test_payload.json:ro
+      - ./final_results_table.csv:/final_results_table.csv:ro
+      - ./binary_model_comparison.csv:/binary_model_comparison.csv:ro
     ports:
       - "5000:5000"
 

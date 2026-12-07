@@ -1,0 +1,12 @@
+Model,Class,Precision,Recall,F1,Support
+Random Forest,backdoor,0.952381,0.999466,0.975355,3742
+Random Forest,ddos,0.973664,0.933733,0.953281,3999
+Random Forest,dos,0.998648,0.972098,0.985194,3799
+Random Forest,injection,0.943236,0.944653,0.943944,3993
+Random Forest,mitm,0.518325,0.951923,0.671186,208
+...,...,...,...,...,...
+CatBoost,normal,0.984157,0.990010,0.987075,8408
+CatBoost,password,0.985919,0.969537,0.977659,3972
+CatBoost,ransomware,0.987158,0.991177,0.989164,2947
+CatBoost,scanning,0.961378,0.977000,0.969126,4000
+CatBoost,xss,0.901527,0.955732,0.927838,3027

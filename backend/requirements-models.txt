@@ -1,5 +1,4 @@
-# Install the estimator libraries used by the research notebook before loading
-# a fitted model bundle. A saved bundle requires the library it was trained with.
+# Estimator libraries needed to load a fitted bundle at inference time.
+# The deployed demo bundle is LightGBM; add xgboost/catboost only if serving
+# bundles trained with those estimators.
 lightgbm>=4.5,<5
-xgboost>=2.1,<4
-catboost>=1.2,<2

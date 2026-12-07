@@ -1,0 +1,21 @@
+services:
+  backend:
+    build: ./backend
+    container_name: ton-iot-backend
+    environment:
+      HOST: 0.0.0.0
+      PORT: "5000"
+    volumes:
+      # Optional: mount a locally trained bundle so the container can serve
+      # predictions. Empty/missing directory simply leaves model_ready=false.
+      - ./backend/models:/app/models
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build: ./frontend
+    container_name: ton-iot-frontend
+    ports:
+      - "4200:4200"
+    depends_on:
+      - backend

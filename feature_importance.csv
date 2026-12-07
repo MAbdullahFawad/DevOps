@@ -1,0 +1,172 @@
+feature,importance,Model
+conn,0.16292789202751967,Random Forest
+src,0.16167410832664106,Random Forest
+dst,0.15841574406001102,Random Forest
+dns,0.10244627291435057,Random Forest
+total,0.07300081953396478,Random Forest
+bytes,0.06303646909460857,Random Forest
+duration,0.05632324106747801,Random Forest
+packet,0.05234904297832273,Random Forest
+packets,0.04941665873908829,Random Forest
+byte,0.04850800564746647,Random Forest
+service,0.04597660521325582,Random Forest
+proto,0.022028325548597516,Random Forest
+ssl,0.0014132143399704384,Random Forest
+missed,0.000961910966315532,Random Forest
+http,0.0008581706000671883,Random Forest
+weird,0.00045249903071934946,Random Forest
+sleep-proxy.,0.00018141490938035723,Random Forest
+233637de.,1.3963156571433729e-05,Random Forest
+googlecast.,1.0264937891444757e-05,Random Forest
+fb.,3.6766918077217364e-06,Random Forest
+raop.,8.72817619913406e-07,Random Forest
+airplay.,3.2686097466587535e-07,Random Forest
+companion-link.,1.6050680864052125e-07,Random Forest
+ipp.,1.3603145959110817e-07,Random Forest
+ipps.,1.1471333069685912e-07,Random Forest
+0354a290.,5.5197064914817e-08,Random Forest
+http.,1.7503137002078068e-08,Random Forest
+https.,1.6544611351220986e-08,Random Forest
+nmea-0183.,4.0965225136106416e-11,Random Forest
+homekit.,0.0,Random Forest
+atc.,0.0,Random Forest
+conn,0.3771586909863714,ExtraTrees
+dns,0.2661933306418871,ExtraTrees
+service,0.16229582211835195,ExtraTrees
+src,0.09099858305464911,ExtraTrees
+proto,0.04972774660719094,ExtraTrees
+dst,0.018084785673076805,ExtraTrees
+packets,0.006079845438378777,ExtraTrees
+duration,0.005006110280672814,ExtraTrees
+total,0.0046961958058334965,ExtraTrees
+packet,0.004596072209228432,ExtraTrees
+byte,0.004455506233707133,ExtraTrees
+bytes,0.003914660665205119,ExtraTrees
+ssl,0.0031457836257714447,ExtraTrees
+http,0.001757248250745115,ExtraTrees
+weird,0.001003602565122847,ExtraTrees
+sleep-proxy.,0.00073318177093908,ExtraTrees
+missed,0.00010204577345599716,ExtraTrees
+233637de.,3.9156147517872344e-05,ExtraTrees
+fb.,7.010747880260851e-06,ExtraTrees
+googlecast.,2.6347454610427404e-06,ExtraTrees
+0354a290.,1.0213788197317198e-06,ExtraTrees
+airplay.,8.898652334965081e-07,ExtraTrees
+https.,5.987703405951572e-08,ExtraTrees
+raop.,1.5537462468267624e-08,ExtraTrees
+atc.,2.149991433444185e-15,ExtraTrees
+companion-link.,1.519268900847019e-15,ExtraTrees
+homekit.,0.0,ExtraTrees
+nmea-0183.,0.0,ExtraTrees
+http.,0.0,ExtraTrees
+ipp.,0.0,ExtraTrees
+ipps.,0.0,ExtraTrees
+src,41796.0,LightGBM
+dst,14021.0,LightGBM
+duration,13406.0,LightGBM
+bytes,13253.0,LightGBM
+packets,10889.0,LightGBM
+dns,8517.0,LightGBM
+conn,7127.0,LightGBM
+byte,6259.0,LightGBM
+total,3823.0,LightGBM
+packet,3511.0,LightGBM
+service,1377.0,LightGBM
+proto,963.0,LightGBM
+missed,460.0,LightGBM
+http,310.0,LightGBM
+ssl,228.0,LightGBM
+weird,60.0,LightGBM
+googlecast.,0.0,LightGBM
+fb.,0.0,LightGBM
+0354a290.,0.0,LightGBM
+airplay.,0.0,LightGBM
+233637de.,0.0,LightGBM
+atc.,0.0,LightGBM
+companion-link.,0.0,LightGBM
+homekit.,0.0,LightGBM
+nmea-0183.,0.0,LightGBM
+ipp.,0.0,LightGBM
+ipps.,0.0,LightGBM
+http.,0.0,LightGBM
+https.,0.0,LightGBM
+sleep-proxy.,0.0,LightGBM
+raop.,0.0,LightGBM
+conn,0.3791504204273224,XGBoost
+dns,0.20888429880142212,XGBoost
+proto,0.18157486617565155,XGBoost
+total,0.04926889017224312,XGBoost
+src,0.04471367597579956,XGBoost
+dst,0.035835351794958115,XGBoost
+service,0.021046141162514687,XGBoost
+packet,0.01754346862435341,XGBoost
+byte,0.013750145211815834,XGBoost
+ssl,0.012954180128872395,XGBoost
+weird,0.012112351134419441,XGBoost
+http,0.009854724630713463,XGBoost
+packets,0.004670894704759121,XGBoost
+duration,0.004476794041693211,XGBoost
+bytes,0.003282164689153433,XGBoost
+missed,0.0008816281333565712,XGBoost
+googlecast.,0.0,XGBoost
+fb.,0.0,XGBoost
+0354a290.,0.0,XGBoost
+airplay.,0.0,XGBoost
+233637de.,0.0,XGBoost
+atc.,0.0,XGBoost
+companion-link.,0.0,XGBoost
+homekit.,0.0,XGBoost
+nmea-0183.,0.0,XGBoost
+ipp.,0.0,XGBoost
+ipps.,0.0,XGBoost
+http.,0.0,XGBoost
+https.,0.0,XGBoost
+sleep-proxy.,0.0,XGBoost
+raop.,0.0,XGBoost
+conn_state,34.517826637747454,CatBoost
+dst_port,12.733734606357784,CatBoost
+proto,12.42520529084978,CatBoost
+src_port,10.518057410296432,CatBoost
+duration,7.565716213735646,CatBoost
+__total_packets,4.494641383801652,CatBoost
+src_bytes,3.5227383187350805,CatBoost
+packets_per_second,2.897108419204006,CatBoost
+src_pkts,1.7271930820955512,CatBoost
+bytes_per_packet,1.1435088444102968,CatBoost
+dns_rejected,1.1152250367233854,CatBoost
+byte_ratio,1.0784365543495658,CatBoost
+__total_bytes,1.076384988439075,CatBoost
+byte_imbalance,1.0682004742399234,CatBoost
+packet_imbalance,0.731974625707732,CatBoost
+service,0.7147987965678109,CatBoost
+dns_RA,0.6331897125738525,CatBoost
+dns_query,0.5836017961194468,CatBoost
+bytes_per_second,0.5311179695212461,CatBoost
+dst_pkts,0.49782726843198416,CatBoost
+dst_bytes,0.35911528436551976,CatBoost
+http_version,0.02170163515824602,CatBoost
+http_status_code,0.010695980506045703,CatBoost
+ssl_cipher,0.008905105372415935,CatBoost
+ssl_version,0.007996127607994362,CatBoost
+http_trans_depth,0.007699737285975359,CatBoost
+ssl_established,0.007398699796092369,CatBoost
+dns_rcode,0.0,CatBoost
+dns_qtype,0.0,CatBoost
+dns_qclass,0.0,CatBoost
+missed_bytes,0.0,CatBoost
+http_response_body_len,0.0,CatBoost
+http_request_body_len,0.0,CatBoost
+http_uri,0.0,CatBoost
+http_method,0.0,CatBoost
+ssl_subject,0.0,CatBoost
+ssl_issuer,0.0,CatBoost
+dns_AA,0.0,CatBoost
+ssl_resumed,0.0,CatBoost
+dns_RD,0.0,CatBoost
+weird_addl,0.0,CatBoost
+weird_notice,0.0,CatBoost
+http_resp_mime_types,0.0,CatBoost
+http_user_agent,0.0,CatBoost
+http_orig_mime_types,0.0,CatBoost
+weird_name,0.0,CatBoost
+packet_ratio,0.0,CatBoost

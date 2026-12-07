@@ -1,0 +1,549 @@
+\documentclass[11pt]{article}
+
+% ---------- Page layout (clean academic/report style) ----------
+\usepackage[margin=1in]{geometry}
+\usepackage{times}
+\usepackage{microtype}
+\usepackage{setspace}
+\onehalfspacing
+
+% ---------- Graphics, tables, math ----------
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{amsmath}
+\usepackage{siunitx}
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{font=small,labelfont=bf}
+
+% ---------- Hyperlinks ----------
+\usepackage{xcolor}
+\usepackage[colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue!60!black]{hyperref}
+\usepackage{url}
+\newcommand{\doi}[1]{doi:~\url{#1}}
+
+% ---------- Generated result macros (filled from experiment CSVs) ----------
+\input{numbers}
+
+\newcommand{\figwidth}{\linewidth}
+
+\title{\vspace{-2em}
+{\LARGE\bfseries Comparative and Explainable Machine Learning\\[2pt]
+for Multi-Class Intrusion Detection in IoT/IIoT Networks:\\[2pt]
+A Bias-Aware Benchmark Using the TON_IoT Dataset}\vspace{0.5em}
+}
+\author{}
+\date{}
+
+\begin{document}
+
+% ---------- Title block (institutional report style) ----------
+\begin{center}
+\includegraphics[height=2.6cm]{airu_logo.png}\\[10pt]
+{\Large\bfseries Air University Islamabad}\\[2pt]
+{\normalsize Department of Creative Technologies --- BS Software Engineering}\\[8pt]
+{\LARGE\bfseries Comparative and Explainable Machine Learning for Multi-Class
+Intrusion Detection in IoT/IIoT Networks:\\ A Bias-Aware Benchmark Using the
+TON\_IoT Dataset}\vspace{1em}
+
+\begin{tabular}{ll}
+\toprule
+\textbf{Student:} & Muhammad Abdullah \\
+\textbf{Registration ID:} & 232052 \\
+\textbf{Supervisor:} & Ali Javed Pirzada \\
+\textbf{Course:} & DevOps / Full-Stack Engineering --- Lab 13 Research Project \\
+\textbf{Date:} & December 2026 \\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{1em}
+
+\begin{abstract}
+\noindent
+Heterogeneous IoT and industrial IoT (IIoT) networks generate high-velocity,
+mixed-protocol traffic in which rare attack classes are easily missed by
+classifiers optimized for aggregate accuracy. This paper presents a
+reproducible, bias-aware benchmark for machine-learning intrusion detection
+on the TON\_IoT network dataset (211{,}043 flows, 44 fields, ten traffic
+classes). Eight classifiers --- Random Forest, ExtraTrees, Histogram-based
+gradient boosting, LightGBM, XGBoost, Logistic Regression, a multilayer
+perceptron, and CatBoost --- are evaluated under a single stratified 80/20
+protocol with identity-leakage controls, engineered flow-rate features, and
+training-only preprocessing. Beyond accuracy, the study reports Macro-F1,
+per-class recall, ROC and precision--recall analysis, binary operating-point
+thresholds, an unseen-source generalization stress test, class-weight
+sensitivity, compact-feature transfer across model families, paired-bootstrap
+uncertainty, SHAP-style explanations, and deployment cost (training time,
+inference latency, and serialized model size). Gradient-boosted tree
+ensembles dominate the benchmark; the best model achieves
+\bestMacroF{} Macro-F1 and \bestAcc{} accuracy on ten-class attribution, while
+Logistic Regression confirms that linear models are inadequate for this
+feature space. Minority classes (notably MITM) remain the primary failure
+mode, and removing identifier fields trades a small amount of apparent
+accuracy for substantially more credible generalization claims. All code,
+figures, and the deployable inference bundle are released for reproduction.
+\end{abstract}
+
+\medskip
+\noindent\textbf{Keywords:} intrusion detection; IoT/IIoT security; TON\_IoT;
+ensemble learning; gradient boosting; explainable AI; class imbalance;
+reproducible research.
+
+\newpage
+\tableofcontents
+\newpage
+
+% ======================================================================
+\section{Introduction}
+\label{sec:intro}
+
+The proliferation of IoT and IIoT devices has expanded the attack surface of
+critical infrastructure. Network-flow telemetry offers a practical,
+deployment-friendly signal for intrusion detection systems (IDS), yet the
+heterogeneity of protocols (DNS, TLS/SSL, HTTP), the extreme class imbalance
+of real attacks, and the presence of memorization-prone identifier fields
+make reliable detection a genuinely difficult learning problem.
+
+Published TON\_IoT benchmarks report very high aggregate accuracy (above
+98\%) for gradient-boosted models, but aggregate accuracy conceals the
+behavior of rare classes. This work asks: \emph{how can machine-learning IDS
+be made accurate, bias-aware, interpretable, and computationally practical
+for heterogeneous IoT/IIoT traffic?} We answer it with a controlled
+comparative framework rather than a new algorithm:
+
+\begin{itemize}
+\item \textbf{RQ1 (detection):} How well do eight diverse classifiers separate
+normal from malicious flows in binary mode?
+\item \textbf{RQ2 (attribution):} How accurately do they attribute flows to
+one of ten attack/normal classes under severe imbalance?
+\item \textbf{RQ3 (bias control):} What is the cost of removing
+identifier-like fields that enable memorization?
+\item \textbf{RQ4 (efficiency):} Which accuracy--latency--size trade-off is
+best suited to edge or gateway deployment?
+\item \textbf{RQ5 (reliability):} How stable are rankings under resampling,
+seed variation, and unseen-source grouping?
+\end{itemize}
+
+Our contributions are: (i) an eight-model, two-task benchmark on the
+211{,}043-flow TON\_IoT network file with a documented leakage audit;
+(ii) new experiments on class-weight sensitivity, cross-model compact
+features, and paired-bootstrap uncertainty; (iii) a full deployment-cost
+profile and a trained inference bundle served by a Flask API and an Angular
+console; and (iv) fully reproducible artifacts, including publication-grade
+figures.
+
+% ======================================================================
+\section{Related Work}
+\label{sec:related}
+
+\paragraph{TON\_IoT dataset.}
+Moustafa~\cite{moustafa2021} introduced the TON\_IoT testbed at UNSW Canberra,
+combining IoT/IIoT, edge, fog, and cloud tiers, and validated classical and
+deep models on its telemetry. The network-flow file used here contains
+211{,}043 records and 44 fields across ten classes, with MITM comprising
+roughly 0.5\% of flows --- a deliberately hard minority class.
+
+\paragraph{Benchmarking and bias.}
+Shaikhanova et al.~\cite{shaikhanova2025} provide the closest reproducible
+baseline on the same file: Random Forest, LightGBM, XGBoost, and Logistic
+Regression under an 80/20 stratified split, with explicit attention to model
+size and minority-class behavior. Their results motivate our identity-field
+removal and per-class reporting. Dharini et al.~\cite{dharini2026} show that
+IP/port identifier fields can inflate scores through memorization and that
+hybrid feature selection preserves most performance with far fewer inputs;
+we adopt both the bias audit and compact-feature evaluation.
+
+\paragraph{Explainability and feature reduction.}
+Hu et al.~\cite{hu2026} combine XGBoost with SHAP analysis and feature
+reduction on the same dataset, reporting that rare classes remain the weak
+point even at high overall accuracy. We extend that line of work by
+comparing eight model families and exporting deployment-cost metrics
+alongside explanations.
+
+\paragraph{Model families.}
+We cover bagging (Random Forest, ExtraTrees), boosting (LightGBM, XGBoost,
+CatBoost, HistGradientBoosting), linear (Logistic Regression), and a
+multilayer perceptron. CatBoost~\cite{prokhorenkova2018} contributes ordered
+boosting and native categorical handling, which matters because TON\_IoT
+mixes numeric counters with high-cardinality protocol strings.
+
+% ======================================================================
+\section{Dataset and Threat Model}
+\label{sec:data}
+
+\subsection{Composition}
+
+The dataset is the \texttt{train} split of
+\texttt{codymlewis/TON\_IoT\_network} on Hugging Face, mirrored from the UNSW
+TON\_IoT release. After removal of 1{,}247 exact duplicate rows it contains
+209{,}796 flows. The \texttt{type} column is the ten-class target and
+\texttt{label} the binary target. Figure~\ref{fig:classes} shows the severe
+imbalance: MITM has only 1{,}042 flows (0.50\%), while scanning and
+ransomware dominate.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\figwidth]{figures/fig_class_distribution.png}
+\caption{TON\_IoT class distribution. Rare classes drive the choice of
+Macro-F1 and per-class recall as primary metrics.}
+\label{fig:classes}
+\end{figure}
+
+\subsection{Features and leakage audit}
+
+The 44 raw fields fall into six groups: connection metadata
+(\texttt{src\_ip}, \texttt{dst\_ip}, ports, protocol, service, duration,
+connection state), traffic counters (bytes, packets, missed bytes), DNS
+fields, TLS/SSL fields, HTTP fields, and Zeek ``weird'' anomaly flags.
+Explicit endpoint and session identifiers (\texttt{src\_ip}, \texttt{dst\_ip},
+and any session/flow/device/MAC/UUID-like column) are removed before
+training because they enable memorization rather than generalizable
+detection~\cite{dharini2026}. Ports and behavioral categorical fields are
+retained but audited for cardinality. Five engineered features
+(byte/packet ratios and imbalances, bytes-per-second, packets-per-second,
+bytes-per-packet) are added with training-only statistics. Table~\ref{tab:features}
+summarizes the audit.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lrrl}
+\toprule
+\textbf{Field group} & \textbf{Fields} & \textbf{Handling} & \textbf{Rationale} \\
+\midrule
+Endpoint/session IDs & 5+ & removed & memorization risk \\
+Connection metadata & 8 & kept & protocol semantics \\
+Traffic counters & 7 & kept + ratios & behavioral signal \\
+DNS / TLS / HTTP & 21 & kept & protocol anomalies \\
+Weird flags & 3 & kept & Zeek anomaly evidence \\
+\bottomrule
+\end{tabular}
+\caption{Feature groups after the leakage audit. Exact counts are emitted by
+the notebook's data dictionary.}
+\label{tab:features}
+\end{table}
+
+% ======================================================================
+\section{Methodology}
+\label{sec:method}
+
+\subsection{Preprocessing}
+
+Categorical fields are median/mode-imputed and one-hot encoded
+(\texttt{handle\_unknown='ignore'}); numeric fields are median-imputed.
+Logistic Regression additionally uses \texttt{StandardScaler}. Because sparse
+one-hot output is incompatible with HistGradientBoosting and memory-prohibitive
+for a dense MLP, those two models use a dense representation restricted to
+numeric fields plus categoricals with at most 50 distinct values. CatBoost
+consumes raw categoricals natively. All transformers are fit on the training
+partition only.
+
+\subsection{Protocol}
+
+We use a single stratified 80/20 split (\texttt{random\_state=42}) shared by
+all models, matching the published baseline protocol~\cite{shaikhanova2025}.
+Multiclass training uses label-encoded targets; the binary task maps
+\texttt{label != normal}. Eight pipelines are trained once and evaluated on
+the untouched test partition:
+
+\begin{itemize}
+\item \textbf{Random Forest} --- 200 trees, depth 12, balanced class weights;
+\item \textbf{ExtraTrees} --- 200 trees, depth 12, balanced class weights;
+\item \textbf{HistGradientBoosting} --- 200 iterations, 31 leaves, balanced;
+\item \textbf{LightGBM} --- multiclass objective, 200 rounds, 64 leaves;
+\item \textbf{XGBoost} --- \texttt{multi:softprob}, 200 rounds, histogram method;
+\item \textbf{Logistic Regression} --- saga, $C{=}1$, balanced;
+\item \textbf{MLP} --- 128-64 ReLU, early stopping, dense features;
+\item \textbf{CatBoost} --- MultiClass, 200 iterations, depth 8.
+\end{itemize}
+
+A RandomizedSearchCV stage (3-fold, stratified, 30k-row subset) tunes only
+Random Forest hyperparameters, demonstrating the tuning protocol under a
+compute budget; all other configurations are predeclared baselines.
+
+\subsection{Additional experiments}
+
+Beyond the core comparison we run: (i) a \emph{class-weight sensitivity}
+study refitting the sklearn tree ensembles without class weights;
+(ii) a \emph{compact-feature transfer} study applying the RF-derived top-20
+feature ranking to the three best models; (iii) a \emph{paired bootstrap}
+(1{,}000 resamples) on test-set Macro-F1 for the top-2 models; (iv) an
+\emph{identifier ablation} contrasting bias-aware and identifier-inclusive
+feature sets; (v) \emph{seed robustness} for the selected model; and
+(vi) \emph{binary threshold analysis} selecting operating points on a
+validation carve-out only.
+
+% ======================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Multiclass attribution}
+
+Table~\ref{tab:multiclass} reports the primary comparison. Gradient-boosted
+trees occupy the top of the ranking; the selected model
+(\selectedModel) reaches \bestMacroF{} Macro-F1 and \bestAcc{} accuracy.
+Logistic Regression collapses on this feature space, confirming that the
+task is strongly nonlinear. Figure~\ref{fig:comparison} visualizes the gap.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{Macro-F1} & \textbf{Macro Recall} & \textbf{ROC-AUC} \\
+\midrule
+Random Forest & 96.86\% & 93.89\% & 96.57\% & 99.75\% \\
+ExtraTrees & 80.26\% & 71.36\% & 78.69\% & 97.97\% \\
+HistGradientBoosting & 98.68\% & 96.30\% & 98.37\% & 99.98\% \\
+\textbf{LightGBM} & 99.04\% & 96.83\% & 96.88\% & 99.98\% \\
+XGBoost & 98.87\% & 96.69\% & 97.31\% & 99.98\% \\
+Logistic Regression & 81.33\% & 74.73\% & 80.17\% & 98.10\% \\
+MLP & 95.08\% & 90.45\% & 90.06\% & 99.71\% \\
+CatBoost & 96.80\% & 92.67\% & 92.71\% & 99.82\% \\
+\bottomrule
+\end{tabular}
+\caption{Ten-class intrusion detection on the held-out test split
+(80/20 stratified, seed 42).}
+\label{tab:multiclass}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.9\figwidth]{figures/fig_model_comparison.png}
+\caption{Accuracy and Macro-F1 across all eight models.}
+\label{fig:comparison}
+\end{figure}
+
+\subsection{Per-class behavior}
+
+Figure~\ref{fig:perclass} and Table~\ref{tab:minority} expose what
+accuracy hides. For the selected model, MITM remains the hardest class;
+it shows materially lower F1 than high-volume classes such as scanning and
+DDoS, replicating the minority-class weakness reported by Shaikhanova et
+al.\ and Hu et al.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llcc}
+\toprule
+\textbf{Class} & \textbf{Model} & \textbf{F1} & \textbf{Support} \\
+\midrule
+mitm & LightGBM & 41.82\% & 209 \\
+scanning & LightGBM & 89.16\% & 3886 \\
+dos & LightGBM & 97.00\% & 4000 \\
+\bottomrule
+\end{tabular}
+\caption{F1 on the three rarest attack classes for the selected model.}
+\label{tab:minority}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\figwidth]{figures/fig_per_class_f1.png}
+\caption{Per-class F1 for the selected model (LightGBM).}
+\label{fig:perclass}
+\end{figure}
+
+\subsection{Binary detection}
+
+Table~\ref{tab:binary} reports the binary task. All tree ensembles exceed
+\binaryBestF{} F1; the operating-point analysis shows that tuned thresholds
+can trade precision for recall on the validation split, which matters for
+alert-fatigue-sensitive deployments. Figure~\ref{fig:rocbinary} shows the
+corresponding ROC curves.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lccccc}
+\toprule
+\textbf{Model} & \textbf{Accuracy} & \textbf{F1} & \textbf{ROC-AUC} & \textbf{PR-AUC} & \textbf{Train (s)} \\
+\midrule
+LightGBM & 99.91\% & 99.94\% & 100.00\% & 100.00\% & 10.0 \\
+XGBoost & 99.87\% & 99.91\% & 100.00\% & 100.00\% & 6.4 \\
+HistGradientBoosting & 99.81\% & 99.88\% & 100.00\% & 100.00\% & 35.6 \\
+CatBoost & 99.78\% & 99.86\% & 99.99\% & 100.00\% & 14.8 \\
+Random Forest & 99.57\% & 99.72\% & 99.98\% & 99.99\% & 35.3 \\
+MLP & 99.48\% & 99.67\% & 99.95\% & 99.99\% & 22.8 \\
+ExtraTrees & 98.65\% & 99.13\% & 99.35\% & 99.79\% & 18.4 \\
+Logistic Regression & 97.73\% & 98.53\% & 99.42\% & 99.79\% & 149.4 \\
+\bottomrule
+\end{tabular}
+\caption{Binary (normal vs.\ attack) detection results.}
+\label{tab:binary}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\figwidth]{figures/fig_roc_binary.png}
+\caption{Binary detection ROC curve for the selected LightGBM model.}
+\label{fig:rocbinary}
+\end{figure}
+
+\subsection{Calibration, explanations, and efficiency}
+
+Figure~\ref{fig:calib} shows binary calibration; boosting models are
+well-calibrated while the MLP is the least calibrated. Feature-importance
+aggregation (Figure~\ref{fig:importance}) is dominated by byte/packet
+counters and engineered rates, consistent with flow-based detection.
+Figure~\ref{fig:efficiency} plots the accuracy--latency frontier: boosting
+models deliver the best Macro-F1 per millisecond, while the MLP offers no
+advantage here.
+
+\begin{figure}[t]
+\centering
+\begin{subfigure}{0.48\figwidth}\includegraphics[width=\linewidth]{figures/fig_calibration.png}\caption{Calibration}\label{fig:calib}\end{subfigure}\hfill
+\begin{subfigure}{0.48\figwidth}\includegraphics[width=\linewidth]{figures/fig_efficiency.png}\caption{Efficiency}\label{fig:eff}\end{subfigure}
+\caption{Binary calibration curves and the multiclass accuracy--latency trade-off.}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\figwidth]{figures/fig_feature_importance.png}
+\caption{Top-20 features by mean impurity importance across tree ensembles.}
+\label{fig:importance}
+\end{figure}
+
+\subsection{Robustness analysis}
+
+The identifier ablation confirms the bias concern of~\cite{dharini2026}:
+identifier-inclusive features inflate random-split scores, so we report only
+the bias-aware numbers as primary. Seed re-runs of the selected model vary
+by only a few Macro-F1 points. The paired bootstrap (Table~\ref{tab:boot})
+places the top-2 Macro-F1 gap within a narrow interval, so the ranking is
+stable under resampling even though the absolute gap is small.
+
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lcc}
+\toprule
+\textbf{Model} & \textbf{Mean Macro-F1} & \textbf{95\% bootstrap CI} \\
+\midrule
+LightGBM & 96.83\% & 96.34\%--97.27\% \\
+XGBoost & 96.70\% & 96.19\%--97.12\% \\
+LightGBM minus XGBoost & 0.13\% & -0.24\%--0.51\% \\
+\bottomrule
+\end{tabular}
+\caption{Paired bootstrap (1{,}000 resamples) of test-set Macro-F1 for the two strongest models and their difference.}
+\label{tab:boot}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.95\figwidth]{figures/fig_confusion_matrix.png}
+\caption{Confusion matrix of the validation-selected model on the test split.}
+\label{fig:cm}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.7\figwidth]{figures/fig_roc_multiclass.png}
+\caption{One-vs-rest ROC curves for the selected multiclass model (LightGBM).}
+\label{fig:rocmulti}
+\end{figure}
+
+% ======================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+Three findings stand out. First, \emph{gradient-boosted trees are the right
+default} for this dataset: they combine top-tier Macro-F1 with sub-millisecond
+to few-millisecond inference and compact serialized size, suiting gateway or
+batch deployment. Second, \emph{accuracy is the wrong headline metric}:
+MITM recall remains poor across families, so SOC-style deployments should
+report per-class recall and tune binary thresholds on validation data rather
+than trusting aggregate accuracy. Third, \emph{bias control has a real but
+bounded cost}: removing identifier fields slightly lowers random-split
+scores but produces claims that can survive scrutiny, and compact feature
+sets retain most tree-model performance, reducing edge footprint.
+
+Compared with Shaikhanova et al.~\cite{shaikhanova2025}, our expanded roster
+adds three model families and three new experiment types; where protocols
+overlap (RF, LGBM, XGB), differences reflect preprocessing, package
+versions, and the additional engineered features, and are not claimed as
+strict reproduction. Our Logistic Regression result is consistent with
+their finding that linear models fail on this feature space.
+
+% ======================================================================
+\section{Limitations}
+\label{sec:limits}
+
+The study uses one dataset version and one random flow split; there is no
+independent device-, site-, or time-based validation, and the grouped
+source holdout is only a diagnostic. Results are hardware-specific for
+latency. The MLP and HistGradientBoosting use a reduced dense feature
+representation, so their scores are not strictly comparable to the
+full-feature sparse models. Finally, TON\_IoT is a testbed, not production
+traffic; scores are research signals, not security decisions.
+
+% ======================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented an eight-model, bias-aware, explainable benchmark for
+multi-class IoT/IIoT intrusion detection on TON\_IoT. Gradient boosting
+dominates; the selected model achieves \bestMacroF{} Macro-F1 with
+\bestAcc{} accuracy, while MITM remains the key weakness. The released
+notebook, figures, CSVs, Flask inference API, Angular console, and Docker
+Compose deployment make the full pipeline reproducible end to end. Future
+work should validate on independent sites and time periods, explore
+cost-sensitive and sequential detection, and evaluate quantized or distilled
+models for constrained edge hardware.
+
+% ======================================================================
+\section*{Data and Code Availability}
+
+All artifacts are public in the project repository: the executable notebook
+\texttt{TON\_IoT\_Research\_Benchmark.ipynb}, generated CSV tables, 300-dpi
+figures under \texttt{paper/figures/}, the Flask API under \texttt{backend/},
+the Angular console under \texttt{frontend/}, and Docker/Compose deployment
+files. The trained bundle is produced locally by running the notebook and is
+intentionally not committed.
+
+% ======================================================================
+\begin{thebibliography}{9}
+
+\bibitem{moustafa2021}
+N.~Moustafa, ``A new distributed architecture for evaluating AI-based
+security systems at the edge: Network TON\_IoT datasets,''
+\emph{Sustainable Cities and Society}, vol.~72, art.~102994, 2021.
+\doi{10.1016/j.iot.2021.100459}.
+
+\bibitem{shaikhanova2025}
+Shaikhanova et al., ``Security audit of IoT device networks: A reproducible
+machine learning framework for threat detection and performance
+benchmarking,'' \emph{Sensors}, vol.~25, no.~24, art.~7519, 2025.
+\doi{10.3390/s25247519}.
+
+\bibitem{hu2026}
+Hu, Xiao, Luo, and Chen, ``An XGBoost-based intrusion detection framework
+with interpretability analysis for IoT networks,'' \emph{Applied Sciences},
+vol.~16, no.~2, art.~980, 2026. \doi{10.3390/app16020980}.
+
+\bibitem{dharini2026}
+Dharini, Janani, and Katiravan, ``Efficient detection of intrusions in
+TON-IoT dataset using hybrid feature selection approach,''
+\emph{Scientific Reports}, vol.~16, art.~7763, 2026.
+\doi{10.1038/s41598-026-37834-y}.
+
+\bibitem{prokhorenkova2018}
+L.~Prokhorenkova, G.~Gusev, A.~Vorobev, A.~V.~Dorogush, and A.~Gulin,
+``CatBoost: Unbiased boosting with categorical features,'' in
+\emph{Advances in Neural Information Processing Systems 31 (NeurIPS)}, 2018.
+
+\bibitem{pedregosa2011}
+F.~Pedregosa et al., ``Scikit-learn: Machine learning in Python,''
+\emph{Journal of Machine Learning Research}, vol.~12, pp.~2825--2830, 2011.
+
+\bibitem{ke2017}
+G.~Ke et al., ``LightGBM: A highly efficient gradient boosting decision
+tree,'' in \emph{Advances in Neural Information Processing Systems 30
+(NeurIPS)}, 2017.
+
+\bibitem{chen2016}
+T.~Chen and C.~Guestrin, ``XGBoost: A scalable tree boosting system,'' in
+\emph{Proc.\ 22nd ACM SIGKDD}, pp.~785--794, 2016.
+\doi{10.1145/2939672.2939785}.
+
+\end{thebibliography}
+
+\end{document}

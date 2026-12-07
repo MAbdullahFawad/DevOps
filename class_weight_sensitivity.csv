@@ -1,0 +1,7 @@
+Model,Class weight,Accuracy,Macro-F1,Macro Recall,Train time (s)
+Random Forest,none,0.968762,0.941497,0.949194,57.052007
+ExtraTrees,none,0.813703,0.70453,0.725016,25.481678
+HistGradientBoosting,none,0.988607,0.969688,0.971685,275.539048
+Random Forest,balanced,0.968605,0.938869,0.965715,61.06636
+ExtraTrees,balanced,0.802599,0.713557,0.786878,21.026692
+HistGradientBoosting,balanced,0.98677,0.963005,0.983742,146.810544

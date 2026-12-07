@@ -1,6 +1,6 @@
 # Signal — TON-IoT Research Console
 
-A full-stack research interface for the repository’s TON-IoT network intrusion benchmark. The project compares Random Forest, LightGBM, XGBoost, Logistic Regression and CatBoost for binary detection and ten-class attack attribution. Signal adds a local Flask inference API, a responsive Angular interface, automated CI, and a static GitHub Pages build.
+A full-stack research interface for the repository’s TON-IoT network intrusion benchmark. The project compares eight classifiers — Random Forest, ExtraTrees, HistGradientBoosting, LightGBM, XGBoost, Logistic Regression, an MLP, and CatBoost — for binary detection and ten-class attack attribution. Signal adds a local Flask inference API, a responsive Angular interface, automated CI, a Docker/Compose full-stack deployment (Lab 13), a static GitHub Pages build, and a compiled research paper.
 
 
 **Student:** Muhammad Abdullah · **Registration ID:** 232052
@@ -63,6 +63,22 @@ API endpoints:
 
 Install `backend/requirements-models.txt` in the same environment if you intend to load a model family that depends on LightGBM, XGBoost, or CatBoost. Without the model bundle, `/health` remains available, while `/schema` and `/predict` return HTTP 503 with setup guidance. The UI disables inference in this state. Confirm the services are connected with `Invoke-RestMethod http://127.0.0.1:4200/api/health`; it should return `status: ok`. Before training completes, `model_ready: false` and a prediction request intentionally returns 503. After training, restart Flask and confirm `model_ready: true`; then run `python -m backend.verify_local` and use the form at `http://localhost:4200`, entering the values from `backend/test_payload.json` (including ?Complete model feature set?), then submit. Never add `label` or `type` to the record.
 
+## Research paper
+
+`paper/main.tex` is the full research paper (Air University Islamabad format, supervisor: Ali Javed Pirzada). Compile it with any LaTeX engine; with [Tectonic](https://tectonic-typesetting.github.io) simply run `tectonic paper/main.tex` from the repo root after the notebook has produced `paper/figures/` and the `paper/*.tex` table includes. The compiled `paper/main.pdf` is committed for convenience.
+
+## Run the full stack with Docker (Lab 13)
+
+Requires Docker Desktop with Compose:
+
+```powershell
+docker compose up --build
+```
+
+This builds the Flask backend (`backend/Dockerfile`, port 5000) and the Angular dev server (`frontend/Dockerfile`, port 4200, using `proxy.conf.docker.json` so `/api` reaches the `backend` Compose service). Open `http://localhost:4200`. The backend image installs both `requirements.txt` and `requirements-models.txt`; without a trained `backend/models/ton_iot_best_model.pkl`, `/health` reports `model_ready: false` and inference returns 503 by design. To stop: `docker compose down`.
+
+`.github/workflows/docker-build.yml` builds both images on every push/PR to `main`, matching the Lab 13 CI requirement.
+
 ## Checks
 
 ```powershell
@@ -96,9 +112,11 @@ GitHub Actions then checks the backend and builds the frontend. A successful run
 ## Project layout
 
 ```text
-backend/                  Flask API and API checks
-frontend/                 Angular application
-.github/workflows/        CI and GitHub Pages deployment
+backend/                  Flask API, Dockerfile, and API checks
+frontend/                 Angular application and Dockerfile
+paper/                    LaTeX research paper, generated tables, figures
+compose.yaml              Docker Compose full-stack definition
+.github/workflows/        CI, Docker build, and GitHub Pages deployment
 TON_IoT_Research_Benchmark.ipynb  Research workflow and model artifact generation
 data_dictionary.csv       Source dataset field inventory
 docs/environment.txt      Detected local tool versions and artifact state

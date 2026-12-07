@@ -13,7 +13,7 @@ for cell in nb.cells:
 nbformat.validate(nb)
 if changes:
     nbformat.write(nb,path)
-client=NotebookClient(nb,timeout=3600,kernel_name='ton_iot_research',resources={'metadata':{'path':str(project_dir)}},allow_errors=False)
+client=NotebookClient(nb,timeout=21600,kernel_name='ton_iot_research',resources={'metadata':{'path':str(project_dir)}},allow_errors=False)
 async def main():
     async with client.async_setup_kernel():
         try:

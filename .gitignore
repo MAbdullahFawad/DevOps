@@ -17,3 +17,4 @@ frontend/.angular/
 backend/test_payload.json
 data/*.csv
 !data_dictionary.csv
+per_class_results.csv

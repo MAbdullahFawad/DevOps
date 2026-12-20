@@ -1,3 +1,4 @@
+import {percent} from '../metrics';
 import { Component, OnInit, OnDestroy, AfterViewInit, ElementRef, ViewChild, inject, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
@@ -40,7 +41,7 @@ const FIELD_HINTS: Record<string, string> = {
 const PROTO_OPTIONS = ['tcp', 'udp', 'icmp'];
 const CONN_OPTIONS = ['SF', 'REJ', 'S0', 'RSTO', 'OTH', 'RSTR', 'SH'];
 const SERVICE_OPTIONS = ['-', 'http', 'dns', 'ssl', 'ssh', 'dhcp', 'ftp', 'smtp'];
-const FALLBACK_CLASSES = ['normal', 'backdoor', 'ddos', 'dos', 'injection', 'mitm', 'password', 'ransomware', 'scanning', 'xss'];
+const FALLBACK_CLASSES = ['normal', 'backdoor', 'ddos', 'dos', 'injection', 'mitm', 'password', 'ransomware', 'scanning','xss'];
 
 @Component({
   selector: 'app-root',
@@ -52,7 +53,7 @@ const FALLBACK_CLASSES = ['normal', 'backdoor', 'ddos', 'dos', 'injection', 'mit
 })
 export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   private readonly http = inject(HttpClient);
-  readonly staticSite = !['localhost', '127.0.0.1'].includes(window.location.hostname);
+  readonly staticSite = location.hostname.endsWith('.github.io');
 
   checking = !this.staticSite;
   apiOnline = false;
@@ -166,14 +167,14 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
             const alpha = (1 - d / LINK) * 0.28;
             const warm = a.hue === 24 || b.hue === 24;
             ctx.strokeStyle = warm
-              ? `rgba(255,120,60,${alpha})`
+              ? `rgba(74,245,204,${alpha})`
               : `rgba(110,160,255,${alpha * 0.8})`;
             ctx.beginPath(); ctx.moveTo(a.x * w, a.y * h); ctx.lineTo(b.x * w, b.y * h); ctx.stroke();
           }
         }
       }
       for (const n of this.nodes) {
-        ctx.fillStyle = n.hue === 24 ? 'rgba(255,130,70,0.9)' : 'rgba(140,180,255,0.75)';
+        ctx.fillStyle = n.hue === 24 ? 'rgba(74,245,204,0.9)' : 'rgba(140,180,255,0.75)';
         ctx.beginPath();
         ctx.arc(n.x * w, n.y * h, n.r * dpr, 0, Math.PI * 2);
         ctx.fill();
@@ -184,7 +185,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   private loadBenchmark(): void {
-    this.http.get<{ multiclass: BenchmarkRow[]; binary: BenchmarkRow[] }>('/api/results').subscribe({
+    this.http.get<{ multiclass: BenchmarkRow[]; binary: BenchmarkRow[] }>(this.staticSite ? 'results.json' : '/api/results').subscribe({
       next: (data) => { this.benchmark = data; },
       error: () => { /* results are optional */ },
     });
@@ -285,7 +286,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
     return Math.max(2, (value / this.leaderboardMax) * 100);
   }
 
-  fmtPct(v: number): string { return (v * 100).toFixed(2) + '%'; }
+  fmtPct(v: number): string { return percent(v); }
 
   get taxonomy(): string[] { return this.classNames.length ? this.classNames : FALLBACK_CLASSES; }
 }

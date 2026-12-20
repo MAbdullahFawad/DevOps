@@ -1,0 +1,50 @@
+name: Compose acceptance
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  acceptance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker compose up -d --build
+          for i in {1..60}; do curl -fsS localhost:4200/api/schema && break || sleep 2; done
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: |
+          npm install --prefix /tmp/browser playwright
+          /tmp/browser/node_modules/.bin/playwright install --with-deps chromium
+          NODE_PATH=/tmp/browser/node_modules node frontend/e2e.cjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: flow
+          path: flow.png
+      - run: |
+          pipx install ansible-core
+          ansible-galaxy collection install community.docker
+          cd ansible
+          ansible-playbook -i inventory.ini install_monitoring.yml
+          ansible-playbook -i inventory.ini install_monitoring.yml | tee repeat.log
+          ! grep -Eq 'changed=[1-9]' repeat.log
+        shell: bash
+      - if: failure()
+        run: docker compose logs
+      - if: always()
+        run: docker compose down
+  deploy:
+    if: github.ref == 'refs/heads/main' && vars.SIGNAL_INSTANCE != ''
+    needs: acceptance
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.SIGNAL_ROLE }}
+          aws-region: ap-southeast-2
+      - run: |
+          id=$(aws ssm send-command --instance-ids "${{ vars.SIGNAL_INSTANCE }}" --document-name AWS-RunShellScript --parameters 'commands=["cd /opt/signal && git fetch origin main && git checkout --detach ${{ github.sha }} && bash deploy.sh"]' --query Command.CommandId --output text)
+          aws ssm wait command-executed --instance-id "${{ vars.SIGNAL_INSTANCE }}" --command-id "$id"

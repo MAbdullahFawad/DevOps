@@ -1,9 +1,5 @@
-"""Local inference API for the TON-IoT research benchmark.
+"""Internal inference service for the trusted ten-class research bundle."""
 
-The trained bundle is deliberately not included in source control. Generate it
-by running the research notebook, then place ton_iot_best_model.pkl in
-backend/models/. The static GitHub Pages build never runs Python inference.
-"""
 from pathlib import Path
 import json
 import logging

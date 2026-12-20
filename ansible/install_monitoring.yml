@@ -1,0 +1,17 @@
+- name: Configure diagnostic tools
+  hosts: containers
+  gather_facts: false
+  tasks:
+    - name: Install htop if absent
+      ansible.builtin.raw: |
+        if ! command -v htop >/dev/null; then
+          apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends htop && echo installed-now
+        fi
+      register: packages
+      changed_when: "'installed-now' in packages.stdout"
+    - name: Verify htop
+      ansible.builtin.raw: htop --version
+      changed_when: false
+      register: diagnostic
+    - ansible.builtin.debug:
+        var: diagnostic.stdout

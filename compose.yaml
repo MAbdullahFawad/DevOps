@@ -1,26 +1,27 @@
 services:
   backend:
     build: ./backend
-    container_name: ton-iot-backend
+    container_name: signal-engine
+    restart: unless-stopped
     environment:
-      HOST: 0.0.0.0
-      PORT: "5000"
+      OMP_NUM_THREADS: 1
+    command: gunicorn -b 0.0.0.0:5000 --timeout 90 app:app
     volumes:
-      # Trained bundle produced by make_bundle.py / the notebook.
-      - ./backend/models:/app/models
-      # Demo fixtures: sample payload + benchmark CSVs read by /api/sample
-      # and /api/results (app.py resolves CSVs at BASE.parent == /
-      # inside the container, i.e. the repo root on the host).
-      - ./backend/test_payload.json:/app/test_payload.json:ro
+      - ${MODEL_DIR:-./backend/models}:/app/models:ro
+      - ./dataset/sample.json:/app/test_payload.json:ro
       - ./final_results_table.csv:/final_results_table.csv:ro
       - ./binary_model_comparison.csv:/binary_model_comparison.csv:ro
-    ports:
-      - "5000:5000"
-
+  php:
+    build: ./backend-php
+    container_name: signal-api
+    restart: unless-stopped
+    environment:
+      ENGINE_URL: ${ENGINE_URL:-http://backend:5000}
+      UI_ORIGIN: ${UI_ORIGIN:-http://localhost:4200}
+    depends_on: [backend]
   frontend:
     build: ./frontend
-    container_name: ton-iot-frontend
-    ports:
-      - "4200:4200"
-    depends_on:
-      - backend
+    container_name: signal-web
+    restart: unless-stopped
+    ports: ["${WEB_PORT:-4200}:80"]
+    depends_on: [php]

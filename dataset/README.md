@@ -1,0 +1,1 @@
+One target-free TON-IoT example for inference. Rebuild from codymlewis/TON_IoT_network with make_bundle.py. See data_dictionary.csv for columns. Remove identifiers and labels before fitting. Never evaluate performance on this fixture.

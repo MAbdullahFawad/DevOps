@@ -1,14 +1,9 @@
-FROM node:24-alpine
-
-WORKDIR /app
-
+FROM node:24 AS build
+WORKDIR /src
 COPY package*.json ./
 RUN npm ci
-
 COPY . .
-
-EXPOSE 4200
-
-# proxy.conf.docker.json targets the Compose service name `backend`;
-# proxy.conf.json (localhost) remains the default for local `npm start`.
-CMD ["npx", "ng", "serve", "--host", "0.0.0.0", "--proxy-config", "proxy.conf.docker.json"]
+RUN npm run build
+FROM nginx:stable-bookworm
+COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /src/dist/frontend/browser/ /usr/share/nginx/html/

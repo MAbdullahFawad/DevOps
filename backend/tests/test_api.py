@@ -3,6 +3,10 @@ import backend.app as api
 from backend.app import app
 
 
+@pytest.fixture(autouse=True)
+def no_model(monkeypatch):
+    monkeypatch.setattr(api,"BUNDLE",None)
+
 def test_health_reports_missing_artifact_honestly():
     client = app.test_client()
     response = client.get("/health")

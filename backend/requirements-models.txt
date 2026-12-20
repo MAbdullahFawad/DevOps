@@ -1,5 +1,5 @@
 # Estimator libraries needed to load a fitted bundle at inference time.
 # The deployed demo bundle is LightGBM; add xgboost/catboost only if serving
 # bundles trained with those estimators.
-lightgbm>=4.5,<5
+lightgbm==4.7.0
 pyarrow>=17,<24

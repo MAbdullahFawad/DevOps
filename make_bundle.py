@@ -30,12 +30,13 @@ ROOT = Path(__file__).resolve().parent
 TARGET = 'type'
 
 # ---------- cell 8-11: load + dedupe + target ----------
-ds = load_dataset('codymlewis/TON_IoT_network')
+ds = load_dataset('codymlewis/TON_IoT_network', revision='b953d9388d2db3bc392ea7150476e4f219a2a1cb')
 split_name = 'train' if 'train' in ds else list(ds.keys())[0]
 df = ds[split_name].to_pandas()
-y = df[TARGET].astype(str)
+before = df[TARGET].astype(str)
 df = df.drop_duplicates().reset_index(drop=True)
-y = y.loc[df.index] if len(y) != len(df) else y.reset_index(drop=True)
+y = df[TARGET].astype(str)
+print('audit',len(before),len(y),int((before.iloc[:len(y)] != y).sum()),y.value_counts())
 
 # ---------- cell 13: identifier audit / feature drop ----------
 removed = [c for c in df if c != TARGET and any(
@@ -82,6 +83,7 @@ yt = le.transform(y_train)
 yv = le.transform(y_test)
 classes = le.classes_.tolist()
 K = len(classes)
+assert K == 10 and "xss" in classes and y.equals(df[TARGET].astype(str))
 print('split:', X_train.shape, X_test.shape, 'classes:', K)
 
 # ---------- cell 19: preprocessing ----------
@@ -143,12 +145,18 @@ bundle = {
     'split_protocol': '80/20 stratified, random_state 42', 'random_state': SEED,
     'training_metadata': {'dataset': 'codymlewis/TON_IoT_network', 'split': split_name,
                           'student': 'Muhammad Abdullah', 'registration_id': '232052',
-                          'note': 'LightGBM-only bundle built by make_bundle.py from completed Colab benchmark'},
+                          'note': 'LightGBM-only bundle built by make_bundle.py with labels selected after deduplication'},
     'evaluation_metrics': metrics,
     'catboost_numeric': numcat, 'catboost_categorical': catcols,
     'catboost_medians': med, 'catboost_modes': modes,
 }
-joblib.dump(bundle, 'ton_iot_best_model.pkl')
+from sklearn.metrics import classification_report
+from sklearn.tree import DecisionTreeClassifier
+base = DecisionTreeClassifier(max_depth=8, random_state=42).fit(model['prep'].transform(X_train),yt)
+bp = base.predict(model['prep'].transform(X_test))
+results = {name:classification_report(yv, guess, target_names=classes, output_dict=True, zero_division=0) for name,guess in [('LightGBM',pred),('Tree',bp)]}
+(ROOT/'evaluation.json').write_text(json.dumps(results,indent=2))
+print('baseline',results['Tree']['macro avg'])
 (ROOT / 'backend' / 'models').mkdir(parents=True, exist_ok=True)
 joblib.dump(bundle, ROOT / 'backend' / 'models' / 'ton_iot_best_model.pkl')
 print('bundle saved -> backend/models/ton_iot_best_model.pkl')

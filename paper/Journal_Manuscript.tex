@@ -385,7 +385,7 @@ At 0.999, roughly eight in every hundred observations would be deferred. More th
 
 These thresholds are descriptive probes on a holdout. Selecting one for release using this table and quoting its performance on the same rows would overstate the evidence. A separate validation policy and a prospective test are necessary.
 
-\section{Inference Architecture}
+\section{System Architecture, DevOps Pipeline \& Reproducibility}
 \begin{figure}[!t]
 \centering\includegraphics[width=1\linewidth]{plots/stack.pdf}
 \caption{Inference path. Nginx is the only public service. PHP and the inference engine communicate over the private Compose network.}\label{fig:stack}
@@ -407,7 +407,10 @@ The EC2 demonstrator exposes HTTP. The internal PHP and model ports are not dire
 
 A deployment handling real telemetry would require authenticated access, encrypted transport, quotas and explicit data retention controls. A pickle artifact is executable input to its loader. The trusted repository and model provenance are therefore part of the service boundary.
 
-\section{Continuous Integration and Deployment}
+\subsection{From prediction to a saved observation}
+The timing measurements below describe the original anonymous HTTP path. The subsequent notebook release separates this path from authenticated use. A host reverse proxy terminates TLS and forwards requests to a loopback port. PHP stores a password hash and rotates the session identifier on sign-in. A session expires after 30 minutes of inactivity. A save request identifies the latest prediction with a single-use token. PHP writes the model response from the session rather than accepting a score supplied by the browser. The SQLite volume retains the timestamp and output distribution without retaining the raw flow.
+
+A browser test registers an alias, signs out, signs back in and saves the benchmark prediction. It opens the result by identifier, then attempts the same read as a second user. The expected responses are 200 for the owner, 404 for the second user and 401 after logout. These observations test ownership for one pair of identities. They do not establish resistance to session theft or concurrent abuse.
 
 \subsection{Independent feedback}
 The backend workflow starts on PHP changes. It provisions PHP, installs Composer dependencies, checks syntax, runs PHPUnit and builds the PHP image. A separate frontend workflow installs locked dependencies under Node 24, checks TypeScript, runs the formatting unit test and produces an Angular build. The frontend lint command is a type check. It does not enforce a full style guide.

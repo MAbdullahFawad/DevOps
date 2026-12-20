@@ -22,7 +22,7 @@ jobs:
           name: flow
           path: flow.png
       - run: |
-          pipx install ansible-core
+          pipx install ansible-core --force
           ansible-galaxy collection install community.docker
           cd ansible
           ansible-playbook -i inventory.ini install_monitoring.yml
@@ -48,3 +48,4 @@ jobs:
       - run: |
           id=$(aws ssm send-command --instance-ids "${{ vars.SIGNAL_INSTANCE }}" --document-name AWS-RunShellScript --parameters 'commands=["cd /opt/signal && git fetch origin main && git checkout --detach ${{ github.sha }} && bash deploy.sh"]' --query Command.CommandId --output text)
           aws ssm wait command-executed --instance-id "${{ vars.SIGNAL_INSTANCE }}" --command-id "$id"
+

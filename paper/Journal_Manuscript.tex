@@ -1,0 +1,58 @@
+\documentclass[journal,onecolumn,12pt]{IEEEtran}
+\usepackage{booktabs,url}
+\begin{document}
+\title{When Deduplication Changes the Target\\ A Ten-Class Audit of TON\_IoT Flow Classification}
+\author{Muhammad Abdullah, Department of Software Engineering, Air University, Islamabad}
+\maketitle
+\begin{abstract}
+Removing duplicate flows can silently change a classification task when a training script indexes labels by position. We traced this failure in a TON\_IoT model export and found that 59,858 of 190,474 retained rows received the wrong label. The export omitted an entire attack category. After restoring row alignment, we compared LightGBM with a depth-limited decision tree on 38,095 held-out flows. LightGBM achieved 96.83\% macro-F1 against 92.11\% for the tree. We describe a release test that checks class coverage alongside successful inference.
+\end{abstract}
+\section{From network records to training pairs}
+The TON\_IoT testbed combines ordinary network activity with attacks in an instrumented environment \cite{ton}. A classifier trained on these traces can help compare detection methods under controlled conditions. A separate problem arises when exporting a research model to a service. A valid probability vector can conceal an error in the construction of the training pairs.
+
+We examined the training partition of the public network mirror \cite{mirror}. The original export script saved the target vector, removed duplicate records, reset the row index and used that new index to select entries from the saved vector. Removing one row shifts every subsequent position until the next removal shifts it again. An equality check on vector lengths therefore passes even when the labels are wrong.
+
+Of 211,043 input records, 20,569 were exact duplicates. We compared the original positional assignments with the type field on each retained record. The mismatch rate was 31.43\%. The positional vector contained nine classes and omitted cross-site scripting (XSS). The corrected data contained 15,137 XSS flows. This finding concerns the standalone export path. It does not establish that the original notebook used the same assignments.
+\section{Controlled comparison}
+We extracted labels after deduplication, excluded both targets and explicit identifiers, and derived directional ratios, count differences and rates. Undefined ratios became missing values. We split the resulting 47 columns into 152,379 training and 38,095 test observations using stratification by type and seed 42. Training medians and modes supplied missing values. One-hot encoding ignored unseen categories.
+
+The baseline used one depth-eight decision tree. LightGBM \cite{lgb} used 200 boosting rounds, a learning rate of 0.05 and up to 64 leaves per tree. Both models received the same fitted transformation. We averaged F1 over the ten categories with equal weights so that abundant normal traffic could not dominate the comparison.
+\clearpage
+\section{Held-out performance}
+\begin{table}[h]
+\centering
+\caption{Scores on identical test records. Support counts refer to true labels.}
+\begin{tabular}{lrrrr}
+\toprule
+Traffic class & Support & Tree F1 & LightGBM F1 & LightGBM recall\\
+\midrule
+Backdoor &3742&.9854&.9995&.9995\\
+DDoS &3999&.9435&.9903&.9865\\
+DoS &3799&.9862&.9885&.9879\\
+Injection &3993&.9425&.9773&.9722\\
+MITM &208&.5667&.7674&.7692\\
+Normal &8408&.9885&.9984&.9985\\
+Password &3972&.9792&.9939&.9919\\
+Ransomware &2947&.9695&.9992&1.0000\\
+Scanning &4000&.9583&.9928&.9950\\
+XSS &3027&.8910&.9760&.9871\\
+\midrule
+Macro average &38095&.9211&.9683&.9688\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+LightGBM classified 99.04\% of test flows correctly, compared with 96.18\% for the tree. The difference in macro-F1 was 4.73 percentage points. The smallest class, man-in-the-middle (MITM), contributed only 208 test records. LightGBM missed 48 of them. A change of ten correct decisions moves MITM recall by 4.81 percentage points. For normal traffic the same ten decisions change recall by approximately 0.12 points.
+\section{Reproducibility and deployment}
+The repository \cite{code} provides the training script, class-level results and a target-free input. The Angular client submits a flow to a PHP route that checks the request and forwards it to an internal Python process. The process computes the derived attributes and applies the fitted pipeline. The client ranks the ten probabilities. These values describe a model response and do not establish an incident.
+
+The integration workflow starts the Compose services, loads a sample in Chromium and compares the rendered label with the API response. Checking the probability count catches a missing class even if the sample belongs to a class shared by both exports. Ansible installs a diagnostic utility in each running container and checks its version. A repeat run tests whether the configuration remains unchanged.
+\section{Limits of inference}
+Correlated flows can occur on both sides of a random split even after exact duplicates are removed. A stronger evaluation would group records by capture period or device before removing identifiers, freeze preprocessing and evaluate at a different site. We report one seed and make no claim of statistical superiority across sites.
+\begin{thebibliography}{4}
+\bibitem{ton} N. Moustafa, A new distributed architecture for evaluating AI-based security systems at the edge: Network TON\_IoT datasets, \emph{Sustainable Cities and Society}, vol. 72, 102994, 2021. doi:10.1016/j.scs.2021.102994.
+\bibitem{mirror} C. Lewis, TON\_IoT network, \url{https://huggingface.co/datasets/codymlewis/TON_IoT_network}.
+\bibitem{lgb} G. Ke et al., LightGBM: A highly efficient gradient boosting decision tree, in \emph{Advances in Neural Information Processing Systems}, vol. 30, 2017.
+\bibitem{code} M. Abdullah, Signal, \url{https://github.com/MAbdullahFawad/DevOps}.
+\end{thebibliography}
+\end{document}

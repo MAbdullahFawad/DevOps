@@ -4,8 +4,8 @@ const assert = require('node:assert/strict');
  const browser = await chromium.launch();
  try {
    const page = await browser.newPage();
-   await page.goto('http://localhost:4200');
-   await page.getByRole('button',{name:/Load sample/}).waitFor();
+   page.on("pageerror",e=>console.error(e)); await page.goto('http://localhost:4200');
+   await page.locator('input[name=duration]').waitFor();
    await page.getByRole('button',{name:/Load sample/}).click();
    await page.getByText(/Benchmark sample loaded/).waitFor();
    const response = page.waitForResponse(r=>r.url().endsWith('/api/predict'));
@@ -17,3 +17,4 @@ const assert = require('node:assert/strict');
    await page.screenshot({path:'flow.png',fullPage:true});
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
+

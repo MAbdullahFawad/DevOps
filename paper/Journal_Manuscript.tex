@@ -1,58 +1,510 @@
-\documentclass[journal,onecolumn,12pt]{IEEEtran}
-\usepackage{booktabs,url}
-\begin{document}
-\title{When Deduplication Changes the Target\\ A Ten-Class Audit of TON\_IoT Flow Classification}
-\author{Muhammad Abdullah, Department of Software Engineering, Air University, Islamabad}
-\maketitle
-\begin{abstract}
-Removing duplicate flows can silently change a classification task when a training script indexes labels by position. We traced this failure in a TON\_IoT model export and found that 59,858 of 190,474 retained rows received the wrong label. The export omitted an entire attack category. After restoring row alignment, we compared LightGBM with a depth-limited decision tree on 38,095 held-out flows. LightGBM achieved 96.83\% macro-F1 against 92.11\% for the tree. We describe a release test that checks class coverage alongside successful inference.
-\end{abstract}
-\section{From network records to training pairs}
-The TON\_IoT testbed combines ordinary network activity with attacks in an instrumented environment \cite{ton}. A classifier trained on these traces can help compare detection methods under controlled conditions. A separate problem arises when exporting a research model to a service. A valid probability vector can conceal an error in the construction of the training pairs.
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=.82in,top=.88in,bottom=.87in,headheight=15pt]{geometry}
+\usepackage{times,graphicx,multicol,booktabs,xcolor,fancyhdr,amsmath,url}
+\definecolor{ink}{HTML}{172E42}
+\definecolor{red}{HTML}{921B34}
+\definecolor{teal}{HTML}{00796E}
+\usepackage[colorlinks=true,urlcolor=teal,linkcolor=red,citecolor=red,pdftitle={From Flow Labels to Live Inference},pdfauthor={Muhammad Abdullah}]{hyperref}
+\setlength\columnsep{20pt}
+\setlength\parindent{0pt}\setlength\parskip{5pt}
+\setlength\multicolsep{6pt}
+\setlength\emergencystretch{1.8em}
+\renewcommand{\arraystretch}{1.19}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\sffamily\bfseries\footnotesize\color{red}AIR UNIVERSITY\quad\color{ink} SOFTWARE ENGINEERING}
+\fancyhead[R]{\sffamily\footnotesize SIGNAL \quad / \quad TON\_IoT}
+\fancyfoot[L]{\sffamily\footnotesize Muhammad Abdullah \quad 232052 \quad / \quad Islamabad}
+\fancyfoot[R]{\sffamily\bfseries\color{red}RESEARCH PAPER \quad \thepage}
+\renewcommand{\footrulewidth}{.35pt}
+\newcommand{\topic}[2]{\clearpage{\sffamily\bfseries\small\color{red}#1\par}\vspace{2pt}{\fontsize{23}{25}\selectfont\bfseries #2\par}\vspace{5pt}}
+\newcommand{\sub}[1]{\par\smallskip{\color{red}\sffamily\bfseries #1}\par\nobreak}
+\newcommand{\captext}[2]{{\small\color{ink}\textsf{\textbf{\color{red}#1}}\quad #2\par}\vspace{4pt}}
+\newcommand{\fig}[3]{\centerline{\includegraphics[width=.99\linewidth,height=3.42in,keepaspectratio]{plots/#1.pdf}}\captext{Figure #2}{#3}}
+\newcommand{\cols}{\begin{multicols}{2}\raggedcolumns}
+\newcommand{\stopcols}{\end{multicols}}
+\newcommand{\note}[1]{\par\vfill{\color{teal}\hrule height 1pt}\smallskip{\sffamily\small #1\par}}
+\begin{document}\color{ink}
+{\sffamily\bfseries\color{red}EMPIRICAL SOFTWARE ENGINEERING \quad / \quad DECEMBER 2026\par}
+\vspace{8pt}
+{\fontsize{32}{34}\selectfont\bfseries From Flow Labels to Live Inference\par}
+{\fontsize{17}{21}\selectfont A reproducibility study of ten-class intrusion detection on TON\_IoT\par}
+\vspace{6pt}
+{\large\bfseries Muhammad Abdullah}\quad {\sffamily 232052}\\
+BS Software Engineering, Air University, Islamabad, Pakistan
+\medskip
+\hrule
+\cols
+\sub{Abstract}
+A working prediction endpoint can hide a broken training set. In a standalone exporter for the TON\_IoT network benchmark, removing duplicate rows while retaining positional labels assigned the wrong class to 59,858 records. We restored the label from each retained row and compared a depth-eight tree with LightGBM on 38,095 held-out flows. Macro-F1 rose from 92.11\% to 96.83\% across the two classifiers. The paired bootstrap interval for the difference was 4.12 to 5.32 percentage points.
 
-We examined the training partition of the public network mirror \cite{mirror}. The original export script saved the target vector, removed duplicate records, reset the row index and used that new index to select entries from the saved vector. Removing one row shifts every subsequent position until the next removal shifts it again. An equality check on vector lengths therefore passes even when the labels are wrong.
+The aggregate score hides two distinct problems. The model missed 48 of 208 man-in-the-middle flows. A confidence threshold of 0.99 kept 95.95\% of all flows but only 41.35\% of this class. We also found 3,897 test records whose predictor signatures occurred in training. A grouped refit and a raw-field ablation test how much the headline score depends on the evaluation protocol.
 
-Of 211,043 input records, 20,569 were exact duplicates. We compared the original positional assignments with the type field on each retained record. The mismatch rate was 31.43\%. The positional vector contained nine classes and omitted cross-site scripting (XSS). The corrected data contained 15,137 XSS flows. This finding concerns the standalone export path. It does not establish that the original notebook used the same assignments.
-\section{Controlled comparison}
-We extracted labels after deduplication, excluded both targets and explicit identifiers, and derived directional ratios, count differences and rates. Undefined ratios became missing values. We split the resulting 47 columns into 152,379 training and 38,095 test observations using stratification by type and seed 42. Training medians and modes supplied missing values. One-hot encoding ignored unseen categories.
+The exported pipeline serves an Angular client through PHP and a private Python service. We verified the sample request in Chromium and measured client latency locally and on Amazon EC2. The experiments distinguish data integrity, classification performance and service availability.
+\stopcols
+\fig{pipeline}{1}{Study design. The first row gives the data accounting. The next two rows separate statistical evaluation from delivery of a single fitted model.}
+\note{\textbf{Keywords}\quad Network telemetry, label alignment, gradient boosting, selective classification, reproducibility, container deployment.}
 
-The baseline used one depth-eight decision tree. LightGBM \cite{lgb} used 200 boosting rounds, a learning rate of 0.05 and up to 64 leaves per tree. Both models received the same fitted transformation. We averaged F1 over the ten categories with equal weights so that abundant normal traffic could not dominate the comparison.
-\clearpage
-\section{Held-out performance}
-\begin{table}[h]
-\centering
-\caption{Scores on identical test records. Support counts refer to true labels.}
-\begin{tabular}{lrrrr}
-\toprule
-Traffic class & Support & Tree F1 & LightGBM F1 & LightGBM recall\\
-\midrule
-Backdoor &3742&.9854&.9995&.9995\\
-DDoS &3999&.9435&.9903&.9865\\
-DoS &3799&.9862&.9885&.9879\\
-Injection &3993&.9425&.9773&.9722\\
-MITM &208&.5667&.7674&.7692\\
-Normal &8408&.9885&.9984&.9985\\
-Password &3972&.9792&.9939&.9919\\
-Ransomware &2947&.9695&.9992&1.0000\\
-Scanning &4000&.9583&.9928&.9950\\
-XSS &3027&.8910&.9760&.9871\\
-\midrule
-Macro average &38095&.9211&.9683&.9688\\
-\bottomrule
-\end{tabular}
-\end{table}
+\topic{01 \quad INTRODUCTION}{What does a successful prediction prove?}
+\cols
+\sub{Motivation}
+The request that motivated this study is deceptively simple. A user selects a network record, submits a form and receives a class label. If the browser renders an answer and its probabilities sum to one, the system appears to work. Yet a model trained on a shifted target vector can pass both checks. In our initial export, a complete attack class was absent. The service still returned a confident prediction.
 
-LightGBM classified 99.04\% of test flows correctly, compared with 96.18\% for the tree. The difference in macro-F1 was 4.73 percentage points. The smallest class, man-in-the-middle (MITM), contributed only 208 test records. LightGBM missed 48 of them. A change of ten correct decisions moves MITM recall by 4.81 percentage points. For normal traffic the same ten decisions change recall by approximately 0.12 points.
-\section{Reproducibility and deployment}
-The repository \cite{code} provides the training script, class-level results and a target-free input. The Angular client submits a flow to a PHP route that checks the request and forwards it to an internal Python process. The process computes the derived attributes and applies the fitted pipeline. The client ranks the ten probabilities. These values describe a model response and do not establish an incident.
+This distinction matters for coursework that turns a research notebook into an application. A deployment package usually contains more than a fitted estimator. It carries column order, category vocabularies, imputation statistics and a mapping between output positions and class names. A discrepancy at any of these boundaries can alter the meaning of an otherwise valid response.
+\sub{Research setting}
+Moustafa's network dataset provides controlled traces from an instrumented environment [1]. We use the training partition of the public mirror [2] as a fixed corpus. The study concerns attribution of a completed flow to one of ten known categories. It does not measure the lead time of an alert or attempt to discover previously unseen categories.
 
-The integration workflow starts the Compose services, loads a sample in Chromium and compares the rendered label with the API response. Checking the probability count catches a missing class even if the sample belongs to a class shared by both exports. Ansible installs a diagnostic utility in each running container and checks its version. A repeat run tests whether the configuration remains unchanged.
-\section{Limits of inference}
-Correlated flows can occur on both sides of a random split even after exact duplicates are removed. A stronger evaluation would group records by capture period or device before removing identifiers, freeze preprocessing and evaluate at a different site. We report one seed and make no claim of statistical superiority across sites.
-\begin{thebibliography}{4}
-\bibitem{ton} N. Moustafa, A new distributed architecture for evaluating AI-based security systems at the edge: Network TON\_IoT datasets, \emph{Sustainable Cities and Society}, vol. 72, 102994, 2021. doi:10.1016/j.scs.2021.102994.
-\bibitem{mirror} C. Lewis, TON\_IoT network, \url{https://huggingface.co/datasets/codymlewis/TON_IoT_network}.
-\bibitem{lgb} G. Ke et al., LightGBM: A highly efficient gradient boosting decision tree, in \emph{Advances in Neural Information Processing Systems}, vol. 30, 2017.
-\bibitem{code} M. Abdullah, Signal, \url{https://github.com/MAbdullahFawad/DevOps}.
-\end{thebibliography}
+We separate the task of assigning an attack family from the simpler question of whether traffic looks normal. Mislabeling injection as cross-site scripting counts as an error for the former and a correct decision for the latter. An operator would experience these outcomes differently.
+\sub{Research questions}
+\textbf{RQ1.} How many labels change when duplicate removal and target extraction occur in the wrong order? Can a schema check expose the loss of a class before a release?
+
+\textbf{RQ2.} With the same training records and input transformation, how much does boosting improve on a constrained tree? Which observed classes account for the remaining errors?
+
+\textbf{RQ3.} How sensitive is the result to exact feature overlap, derived fields and the decision to withhold low-confidence predictions?
+
+\textbf{RQ4.} Can a single exported model yield the same sample label through independent local and public deployments? What client latency did those deployments exhibit?
+\sub{Contributions}
+The first contribution is a reproducible audit of label alignment during export. The second is a paired comparison with a class-level account of errors and uncertainty. The third is an operational evaluation that measures both the benefits and the unequal costs of abstaining. The fourth is an executable integration test spanning the browser, request policy and model.
+
+We report the corrected export separately from earlier model-comparison files. Only measurements computed on the common test rows support the paired statistical comparison. The other historical results remain context for why LightGBM was selected.
+\sub{Reading the evidence}
+Sections 2--5 establish the data lineage and methods. Sections 6--12 examine model behavior. Sections 13--16 trace the deployed system and its limitations. The appendix identifies the executable files and reproduction steps.
+\stopcols
+\note{\textbf{Unit of analysis}\quad One labeled network flow. Neither a packet, a device nor a distinct security incident is the unit counted in the reported scores.}
+\topic{02 \quad DATA PROVENANCE}{The class that disappeared during export}
+\fig{alignment}{2}{Illustrative records, not measured traffic. Removing the repeated A record shifts positional targets. The bottom row preserves the original record--label pairs.}
+\cols
+\sub{Failure mechanism}
+Let $D$ contain ordered pairs $(x_i,y_i)$. Suppose exact duplicate removal retains original positions $r_0,\ldots,r_{m-1}$. The required output pair at index $j$ is $(x_{r_j},y_{r_j})$. The old script reset the feature index and selected $y_j$ from a saved target series. Both series then had length $m$. A row count check could not distinguish the two procedures.
+
+The diagnostic counts disagreements rather than index shifts:
+\[
+ M=\sum_{j=0}^{m-1}{\bf1}\{y_j\ne y_{r_j}\}.
+\]
+This distinction is important for contiguous runs of a single class. Two records can be out of alignment and still have identical labels.
+\sub{Measured discrepancy}
+The public partition contained 211,043 rows. Exact deduplication retained 190,474 and removed 20,569. Comparing the positional and retained targets produced $M=59{,}858$, or 31.43\% of the retained rows. This count describes the old exporter on the cached data revision. It does not establish that the upstream corpus is mislabeled.
+
+The old nine-class bundle could never assign probability to XSS. The paired data contained 15,137 such rows. Excluding that class changes both the label space and the denominator for macro averaging. Subtracting the old score from the new one would conflate correction of a data defect with a change in the task.
+\sub{Corrective controls}
+The new builder first drops exact duplicates from the complete record, resets the index once and extracts the target directly from the retained frame. It checks for ten classes and the presence of XSS before fitting. The inference schema returns the stored class list. The application test checks the output cardinality and an expected label.
+
+Cardinality alone cannot detect a permutation of ten valid names. A stronger release suite would include one independently labeled fixture per class and verify the mapping entry by entry. The current sample is a regression check on transport and decoding.
+\stopcols
+\topic{03 \quad STUDY POPULATION}{Ten classes with unequal support}
+\fig{counts}{3}{Class counts after whole-record deduplication. The teal segment is the held-out subset. Class counts include normal traffic, which is the largest category.}
+\cols
+\sub{Sampling frame}
+The network mirror is identified by repository name and revision in the training script. We used the split called train, then created an internal evaluation split. This choice keeps the reanalysis comparable to the semester notebook. It means that every performance statement refers to an internal holdout.
+
+The largest class has 42,040 normal records. The smallest, man-in-the-middle (MITM), has 1,041. Their ratio is approximately 40.4 to one. A one-point change in normal recall influences accuracy much more than a one-point change in MITM recall.
+\sub{Stratification}
+We used a seeded stratified shuffle with a test fraction of 0.20. Integer allocation gives 152,379 training and 38,095 test records. No synthetic examples or oversampling were introduced in the primary fit. The class distribution is an empirical property of this partition and does not estimate deployment prevalence.
+\sub{Table 1 \quad Split accounting}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule Class & Training & Test & Total\\\midrule
+Backdoor&14,969&3,742&18,711\\
+DDoS&15,994&3,999&19,993\\
+DoS&15,193&3,799&18,992\\
+Injection&15,971&3,993&19,964\\
+MITM&833&208&1,041\\
+Normal&33,632&8,408&42,040\\
+Password&15,889&3,972&19,861\\
+Ransomware&11,788&2,947&14,735\\
+Scanning&16,000&4,000&20,000\\
+XSS&12,110&3,027&15,137\\\midrule
+Total&152,379&38,095&190,474\\\bottomrule
+\end{tabular*}
+\normalsize
+\sub{Implications for precision}
+A deployment with rarer attacks can produce a much lower fraction of correct alerts at the same conditional error rates. We therefore keep precision tied to the observed class mix. A prospective deployment would need its own prevalence estimates and a cost model for incorrect attribution.
+\stopcols
+\topic{04 \quad METHODS}{Keeping training and inference consistent}
+\cols
+\sub{Predictor selection}
+The target is the categorical type field. The exporter removes both this field and the binary label. It searches column names for source or destination IPs and for explicit device, session, flow, UUID and MAC identifiers. This leaves 38 raw inputs. Port values, service names and other protocol attributes remain available. They can indirectly identify experimental conditions.
+
+A submitted request should represent a single completed connection. The sample includes fields for protocol, duration, byte and packet counts, connection state, DNS, TLS and HTTP metadata. Some application fields use a literal dash to indicate no observed value. The service preserves that category. Treating it as a numeric zero would collapse distinct states.
+\sub{Directional features}
+Write $B_s,B_d$ for source and destination byte counts and $P_s,P_d$ for packet counts. The transformer adds two totals, two ratios and two signed differences. For bytes these are
+\[
+ B=B_s+B_d,\quad R_B=B_s/B_d,
+ \qquad \Delta_B=B_s-B_d.
+\]
+The analogous operations use packets. Three additional rates use duration $T$ and total packet count $P$:
+\[
+ v_B=B/T,\qquad v_P=P/T,\qquad q=B/P.
+\]
+A zero denominator produces a missing value. The pipeline replaces nonfinite results before imputation. The difference features retain a direction that totals discard.
+
+The nine additions bring the pre-encoding width to 47. This is the schema reported by the health route. It is not the number of columns in the one-hot design matrix.
+\sub{Fitted preprocessing}
+The numerical branch fits a median imputer on training observations. The categorical branch uses the most frequent training value for missing entries and a sparse one-hot encoder with unknown categories ignored. Both branches are joined by a column transformer.
+
+The same fitted transformer feeds the primary decision tree and the boosted model. Holding the feature map fixed avoids attributing differences in encoding to model choice. In the raw-field ablation we fit a new transformer because the column set changes.
+\sub{From JSON to model input}
+The PHP endpoint rejects oversized bodies, unrecognized routes, nested fields and prediction requests lacking a protocol. The Python service rejects target fields and identifies missing required columns. It computes the derived fields, orders the frame using the export metadata and calls the fitted probability estimator.
+
+The mapping from output index to traffic class travels with the model. Reconstructing that mapping from a separately sorted UI list would make rendering dependent on application code. Instead, the interface receives a dictionary keyed by class name.
+\sub{Worked example}
+The supplied example has one packet in each direction, zero transferred bytes and duration 0.00015 seconds. The total packet count is two, the packet ratio is one and the imbalance is zero. The computed rate is approximately 13,333 packets per second. The byte ratio is undefined even though the signed byte imbalance is zero.
+
+Such a high rate can arise from a tiny denominator. It should not be interpreted as sustained traffic volume. An ablation later examines whether the derived fields help on this particular corpus.
+\stopcols
+\note{\textbf{Reproduction boundary}\quad The deployable object bundles the model, input order, fitted transformation and class encoder. Only load a trusted model artifact.}
+\topic{05 \quad EXPERIMENTAL DESIGN}{A paired comparison on the same flows}
+\cols
+\sub{Baseline and candidate}
+A single decision tree provides a constrained nonlinear baseline. We cap its depth at eight and use seed 42. Its leaf predictions come from local class frequencies. A small tree can represent threshold effects but must allocate its limited branches across all ten classes.
+
+LightGBM builds an additive ensemble of trees [3]. The fit uses a multiclass objective, 200 boosting rounds, a learning rate of 0.05 and a maximum of 64 leaves per tree. Four worker threads were requested during training. The class index is assigned by a label encoder fitted to training targets.
+
+Tree depth and ensemble capacity differ by design. The comparison asks whether this larger candidate improved on a simple deployable reference. It does not isolate the causal contribution of any particular optimization used by LightGBM.
+\sub{Outcome definitions}
+Let $C_{ij}$ count records with observed label $i$ and predicted label $j$. Write $n_i=\sum_j C_{ij}$ for observed support and $m_i=\sum_j C_{ji}$ for predicted support. Then
+\[
+ P_i=\frac{C_{ii}}{m_i},\quad R_i=\frac{C_{ii}}{n_i},
+ \quad F_i=\frac{2C_{ii}}{m_i+n_i}.
+\]
+Macro-F1 is $K^{-1}\sum_i F_i$ with $K=10$. It assigns the same weight to MITM and normal traffic, whereas accuracy $\sum_i C_{ii}/N$ weights each record equally.
+
+We use the label with the largest predicted probability. No threshold is tuned to maximize the primary score. Section 12 examines confidence thresholds separately.
+\sub{Paired uncertainty}
+For each of 2,000 bootstrap replicates, we draw 38,095 positions with replacement. The same positions index both vectors of predicted labels and the corresponding observed labels. For each replicate we recompute the complete confusion matrix and the difference
+\[
+ D^{*}=F_{\rm macro}^{*}(\mathrm{LGBM})
+       -F_{\rm macro}^{*}(\mathrm{tree}).
+\]
+The reported interval uses the empirical 2.5th and 97.5th percentiles of the resulting differences. Subtracting endpoints of two independent intervals would discard the fact that both models face identical flows.
+
+This procedure holds the fitted models fixed. It does not capture variability from retraining, changing the network or choosing hyperparameters. The resampling unit is a row. Correlated traffic can make these intervals narrower than an incident-level analysis would justify.
+\sub{Secondary checks}
+We examine two changes to the primary recipe for this reanalysis. One removes all derived fields while preserving train and test membership. The other keeps the full features and partitions by a hash of the predictor row. These checks answer different questions. The first changes the representation. The second changes which cases appear in evaluation.
+
+We do not pool the resulting predictions into a single score. The grouped partition has different test records and cannot enter the paired bootstrap for the original models.
+\stopcols
+\note{\textbf{Implementation}\quad Python 3.12, pandas 3.1.2, scikit-learn 1.9.1 and LightGBM 4.7.0. The saved evaluation matrices retain integer counts before any display rounding.}
+\topic{06 \quad PRIMARY RESULTS}{Boosting improved F1 in all ten classes}
+\fig{compare}{4}{Each horizontal segment connects the F1 scores of the same observed class. The horizontal axis starts at 0.52 to separate the models near the upper end of the scale.}
+\cols
+\sub{Magnitude of the difference}
+The tree correctly assigned 36,640 of 38,095 records. LightGBM correctly assigned 37,730. The net difference was 1,090 additional correct predictions, corresponding to 2.86 percentage points of accuracy. Errors fell from 1,455 to 365, a relative decrease of 74.9\%.
+
+The confusion matrices alone do not reveal how many individual mistakes the ensemble corrected and how many new mistakes it introduced. The difference in totals is a net gain. Identifying individual transitions requires retaining paired predictions.
+\sub{Class-balanced performance}
+The macro-F1 improvement was 4.73 percentage points. The largest absolute class gain occurred for MITM, from 56.67\% to 76.74\%. This one category contributed approximately 2.01 points to the macro improvement. XSS added another 0.85 points. Together these two categories account for about three fifths of the observed macro gain.
+\sub{Table 2 \quad Held-out estimates}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule Metric & Tree & LightGBM\\\midrule
+Accuracy &96.18\%&99.04\%\\
+Macro precision &91.10\%&96.79\%\\
+Macro recall &93.82\%&96.88\%\\
+Macro-F1 &92.11\%&96.83\%\\
+Weighted F1 &96.27\%&99.04\%\\
+Errors &1,455&365\\\bottomrule
+\end{tabular*}
+\normalsize
+\sub{Uncertainty of the gain}
+For the tree, the central bootstrap interval for macro-F1 was 91.54--92.67\%. For the ensemble it was 96.34--97.29\%. The interval for their paired difference was 4.12--5.32 points. Under row resampling, the ordering therefore persisted across the central 95\% of replicates.
+
+These are conditional estimates for the fitted models. They do not support a claim that the candidate will outperform every tuned tree or other ensemble on a new site.
+\stopcols
+\topic{07 \quad BASELINE DIAGNOSTICS}{Where a shallow tree loses information}
+\fig{baseline}{5}{Decision-tree test matrix. Navy cells show correct assignments. Darker red indicates more off-diagonal errors on a logarithmic scale. Blank cells contain zero observations.}
+\cols
+\sub{Concentration in the XSS column}
+The baseline assigned 141 injection records and 124 DDoS records to XSS. Scanning and password traffic contributed another 90 and 89 false XSS assignments. These four sources together produced 444 errors. This concentration suggests that a subset of tree leaves groups several kinds of traffic into the same predicted category.
+
+A confusion matrix cannot identify the responsible split. To investigate that mechanism, a subsequent analysis could retrieve decision paths for these four groups and compare the features and sample counts in shared leaves. We avoid attributing the pattern to any particular protocol without observing those paths.
+\sub{Normal traffic and false alerts}
+Of 8,408 normal records, the tree classified 8,266 correctly. The remaining 142 would become false alerts under a policy that flags any attack prediction. Fifty-six received a ransomware label and 40 received an MITM label. Those two categories therefore explain 96 of the 142 false alerts.
+
+A flow recorded as MITM presented a different failure pattern. The tree correctly assigned 153 of 208 examples. Among its 55 misses, 18 went to ransomware, ten to injection and nine to normal traffic. This spread illustrates why a binary alarm count cannot describe the quality of attack attribution.
+\sub{What the baseline establishes}
+The constrained tree reached high accuracy while making systematic errors on particular classes. Its value as a reference is that it makes the cost of limited model capacity observable on the same transformed features. It is not a competitive search over all possible tree depths.
+
+A deployment study could additionally compare memory use and response time of this baseline with the ensemble. The live service in this paper runs only the ensemble, so the service timings cannot support such a comparison.
+\stopcols
+\topic{08 \quad ENSEMBLE DIAGNOSTICS}{A small error count can hide a large blind spot}
+\fig{matrix}{6}{LightGBM on the same test rows as Figure 5. Off-diagonal shading is scaled within each matrix. Use the printed counts for comparisons between figures.}
+\cols
+\sub{Reading the diagonal}
+LightGBM correctly classified every one of the 2,947 ransomware records in this split. Five other flows also received the ransomware label. Thus recall reached one while precision remained below one. A perfect diagonal entry for a single category does not establish a zero false-positive rate.
+
+The backdoor class had two false negatives among 3,742 observations. Both errors went to other attack families. The binary alarm decision was preserved for those examples even though attribution was wrong.
+\sub{Binary collapse}
+We collapse the ten-class predictions after inference, treating every category except normal as an attack. This yields 8,395 correctly recognized normal flows, 13 false alerts, 14 attacks labeled normal and 29,673 attacks assigned an attack label. The resulting binary error count is 27.
+
+That leaves 338 of the 365 multiclass errors as substitutions between attack types. A binary summary would hide 92.6\% of the attribution mistakes. This calculation uses the same fitted multiclass estimator. It should not be confused with the separately trained binary classifiers in the original benchmark.
+\sub{Table 3 \quad Collapsed decisions}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrr@{}}
+\toprule Actual & Normal call & Attack call\\\midrule
+Normal &8,395&13\\
+Attack &14&29,673\\\bottomrule
+\end{tabular*}
+\normalsize
+\sub{Interpretation}
+The appropriate loss function depends on what happens after prediction. Triage may primarily require distinguishing normal traffic. Attribution is more demanding when the predicted family determines which evidence an analyst examines. The application therefore retains the full probability distribution.
+\stopcols
+\topic{09 \quad ERROR ANALYSIS}{Which mistakes account for the residual risk?}
+\fig{errors}{7}{The nine most frequent directed mistakes. The label on the left of each arrow is the true class. Direction matters when the two classes have different support.}
+\cols
+\sub{Injection and XSS}
+The largest single error was assigning injection to XSS. It occurred 73 times. The reverse error occurred 34 times. Together they accounted for 107 of 365 mistakes, or 29.3\%. The pair is a natural target for further investigation because one improvement could address a substantial fraction of the residual error.
+
+Among 3,993 injection records, 111 were misclassified. XSS therefore accounts for 65.8\% of the injection misses. Among 3,027 XSS records there were 39 misses, of which 34 went to injection. That represents 87.2\% of XSS misses. The absolute and conditional comparisons tell different stories.
+\sub{DDoS and DoS}
+DDoS and DoS have similar names, but they were rarely confused directly. Only one true DDoS record received a DoS label and none of the DoS records received a DDoS label. Instead, the largest DDoS error was XSS, with 31 cases, and the largest DoS error was MITM, with 21 cases.
+
+The observation argues against designing an error taxonomy from the class names alone. It does not imply that the model learned the underlying mechanisms of these categories. Dataset-specific service or capture patterns could also produce the separation.
+\sub{Follow-up experiment}
+A useful follow-up would reserve all records from one capture interval, then recompute the directional matrix after fitting on earlier intervals. If the injection--XSS pair remains prominent, investigators could examine whether admitted protocol attributes contain enough information for finer attribution.
+
+The public form accepts summarized records. It does not recover packet payloads or independently verify events. Consequently the evaluation cannot establish whether a disputed label reflects ambiguous telemetry, model error or an annotation decision.
+\stopcols
+\topic{10 \quad RARE-CLASS ANALYSIS}{The MITM precision and recall constraint}
+\fig{mitm}{8}{Red bars count true MITM flows assigned another label. Teal bars count other flows assigned MITM. Both sides use positive counts measured from the center.}
+\cols
+\sub{A class with 208 observations}
+The ensemble assigned the MITM label to 209 flows. Of these, 160 were correct. Its precision was $160/209=76.56\%$ and its recall was $160/208=76.92\%$. Their harmonic mean was 76.74\%. This was the only class with F1 below 97\%.
+
+Forty-eight MITM records were missed. Six were classified as normal, while the other 42 received a different attack label. A binary detector would therefore count 202 of the 208 as detected. A user interested in the exact attack category would count only 160.
+\sub{Where improvement came from}
+The baseline correctly identified 153 MITM records and incorrectly assigned the label to 179 other flows. Boosting increased the true-positive count by just seven but removed 130 false MITM assignments. Most of its F1 improvement for this class came from better precision.
+\sub{Sensitivity to a few observations}
+Each additional correct MITM decision changes recall by approximately 0.48 percentage points. Ten decisions are worth 4.81 points. The same ten changes among 8,408 normal records are worth only 0.12 points.
+
+For an illustrative binomial uncertainty calculation, a 95\% Wilson interval for 160 successes in 208 trials spans approximately 70.7--82.1\%. This calculation assumes independent trials. If a single incident contributes many similar flows, the effective number of independent observations may be substantially smaller.
+\sub{Practical consequence}
+A high-confidence traffic classifier should not automatically suppress difficult cases. The rare-class results motivate an analysis of how often an abstention rule diverts these observations to manual review. Section 12 measures this directly.
+
+A useful operational report would track reviewed cases, their ultimate labels and waiting time. Our retrospective dataset supplies labels but contains no review workflow or staffing measurements.
+\stopcols
+\topic{11 \quad ROBUSTNESS}{Repeated predictors and engineered fields}
+\fig{sensitivity}{9}{Changes in class F1 relative to the main fit. A negative value means a lower score. The grouped run also changes the test set, so its bars cannot isolate a causal effect.}
+\cols
+\sub{Overlap after removing identifiers}
+Exact whole-record deduplication does not ensure distinct predictors. Two original records can differ in an identifier that the model never sees. We hashed the 47 predictor columns without the row index and compared each test signature with the training set.
+
+Of 38,095 held-out rows, 3,897 had a matching training signature. The fitted classifier made only one error on this subset. Among the 34,198 remaining rows, it made 364 errors. Accuracy on the latter subset was 98.94\% and macro-F1 was 96.72\%. The overlap subset did not cover all ten categories, so we omit its ten-class macro score.
+\sub{Grouped refit}
+We assigned each distinct signature to one group and used the first split from five-way stratified grouped partitioning with shuffling and seed 42. A direct check confirmed that no hash appeared on both sides. We refitted the entire transformer and classifier on the new training partition.
+
+The grouped model correctly assigned 37,685 of 38,095 rows. Macro-F1 fell by 0.29 percentage points to 96.55\%. The MITM score fell from 76.74\% to 74.88\%. This is a single partition check. It is not a five-fold average.
+\sub{Feature ablation}
+The raw-field run removes totals, ratios, imbalances and rates while preserving the original shuffle. It achieved 96.73\% macro-F1 and made 398 errors. Restoring the nine fields reduced the error count by 33. The small net benefit offers limited evidence for the feature set as a whole. It cannot identify the contribution of one ratio.
+\sub{Table 4 \quad Sensitivity runs}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule Fit & Errors & Accuracy & Macro-F1\\\midrule
+Full &365&99.04&96.83\\
+Raw fields &398&98.96&96.73\\
+Grouped &410&98.92&96.55\\\bottomrule
+\end{tabular*}
+\par All scores are percentages. All fits used 38,095 test rows.
+\stopcols
+\topic{12A \quad CONFIDENCE}{Why the average calibration error is small}
+\fig{reliability}{10}{Left, mean top-label confidence versus accuracy. The dashed diagonal denotes equality. Right, support in the same nonempty bins. The highest bin includes exactly 1.0.}
+\cols
+\sub{A probability is a testable claim}
+If predictions made with probability 0.85 are well calibrated, roughly 85 of every 100 such predictions should be correct in the population of interest. Accuracy by itself does not check this claim. We follow the top-label binning approach described by Guo et al. [4], applying the diagnostic to a tree ensemble.
+
+Let $B_k$ contain predictions whose maximum probability lies in the $k$th interval of width 0.1. The expected calibration error estimate is
+\[
+ \mathrm{ECE}=\sum_{k:|B_k|>0}
+ \frac{|B_k|}{N}\left|a_k-\bar p_k\right|,
+\]
+where $a_k$ is observed accuracy and $\bar p_k$ is mean confidence in that bin. There were seven nonempty bins. The weighted absolute gap was 0.00356, or 0.36 percentage points.
+\sub{The effect of bin size}
+The highest bin contained 37,378 predictions, or 98.12\% of the test set. Their average confidence was 99.90\%, compared with 99.71\% observed accuracy. This bin dominates the weighted statistic.
+
+In the interval from 0.80 to below 0.90, the mean confidence was 85.21\% and accuracy was 71.43\%. The gap was nearly 14 percentage points, yet this bin contained only 252 cases. It contributes less than one tenth of a percentage point to the overall ECE.
+
+The lowest occupied bin contains just nine observations. Its plotted position is highly sensitive to a single correct classification. The panel showing support is therefore essential to reading the reliability curve.
+\sub{Scope}
+The analysis uses the largest probability for each example. It does not evaluate each class probability separately or establish calibration after a change in traffic mix. We did not fit a temperature, isotonic model or other calibration correction on these test data. Any future correction should use a separate validation split and a fresh evaluation set.
+\stopcols
+\topic{12B \quad SELECTIVE CLASSIFICATION}{Confidence filters defer the hardest cases}
+\fig{risk}{11}{Thresholds are displayed as ordered choices at equal horizontal spacing. Error falls among accepted cases, while coverage for true MITM cases falls much faster than overall coverage.}
+\cols
+\sub{The decision to abstain}
+Rather than forcing a prediction for every record, a service could route low-confidence cases to review [5]. For threshold $t$, we accept a prediction only if its maximum probability is at least $t$. Coverage is the share accepted. Selective risk is the share incorrect among accepted predictions.
+
+At $t=0.90$, the model retained 37,378 decisions with 110 errors. The other 717 cases contained 255 errors. Reviewing those cases could be useful if a reviewer has better evidence. The experiment does not assume that every deferred case will be resolved correctly.
+\sub{A hidden change in the population}
+At $t=0.99$, only 18 of 36,551 accepted predictions were wrong. However, just 86 of the 208 true MITM flows remained. All 86 were classified correctly. Reporting 100\% recall on that restricted subset would hide the 122 MITM observations that received no automatic decision.
+\sub{Table 5 \quad Review workload}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}rrrr@{}}
+\toprule $t$ & Deferred & Errors kept & MITM kept\\\midrule
+0 &0&365&208\\
+.50&55&334&198\\
+.70&286&236&178\\
+.80&465&182&166\\
+.90&717&110&145\\
+.95&947&71&121\\
+.99&1,544&18&86\\
+.999&3,042&6&47\\\bottomrule
+\end{tabular*}
+\normalsize
+\sub{Decision criteria}
+At 0.999, roughly eight in every hundred observations would be deferred. More than three quarters of MITM cases would require review. An operational choice therefore needs explicit capacity limits and class-specific costs.
+
+These thresholds are descriptive probes on a holdout. Selecting one for release using this table and quoting its performance on the same rows would overstate the evidence. A separate validation policy and a prospective test are necessary.
+\stopcols
+\topic{13 \quad SOFTWARE ARCHITECTURE}{From an Angular form to ten probabilities}
+\fig{stack}{12}{Request path, data contract and release sequence. Only the web tier publishes an application port. Service names resolve on the private Compose network.}
+\cols
+\sub{Separation of responsibilities}
+The Angular client retrieves the schema, builds the form and displays class probabilities. A production build places static assets in an Nginx image. The browser posts to a relative API path so it does not need a private container address.
+
+Apache runs PHP 8.3 with Composer autoloading. The PHP dispatcher accepts four read operations and one prediction operation. It limits the payload to 32 KiB, rejects nested inputs and forwards the request to a fixed internal engine URL. A failed upstream connection produces an explicit gateway error.
+
+The Python service loads the persisted pipeline at worker startup. Gunicorn exposes the service inside Compose. A read-only model mount separates the fitted artifact from the application image. The deployment also mounts the public target-free example and benchmark CSVs.
+\sub{Availability versus readiness}
+The health response distinguishes a process that answers requests from one that has loaded the model. If the artifact is absent, the schema and prediction paths report unavailability. The browser should then withhold the analysis action instead of producing a demonstration result.
+
+This distinction also matters during startup. Starting a container does not imply that the model has finished loading. The integration job queries the schema before launching the browser. The final assertion still depends on a real prediction.
+\sub{Security boundary}
+The EC2 demonstrator exposes HTTP. The internal PHP and model ports are not directly published. The interface should receive only the supplied public sample or other non-sensitive test inputs. The demonstration does not establish confidentiality for traffic sent over the network.
+
+A deployment handling real telemetry would require authenticated access, encrypted transport, quotas and explicit data retention controls. A pickle artifact is executable input to its loader. The trusted repository and model provenance are therefore part of the service boundary.
+\stopcols
+\topic{14 \quad DELIVERY PIPELINE}{Testing the release across service boundaries}
+\cols
+\sub{Independent feedback}
+The backend workflow starts on PHP changes. It provisions PHP, installs Composer dependencies, checks syntax, runs PHPUnit and builds the PHP image. A separate frontend workflow installs locked dependencies under Node 24, checks TypeScript, runs the formatting unit test and produces an Angular build. The frontend lint command is a type check. It does not enforce a full style guide.
+
+Independent jobs help distinguish module defects from failures in the assembled service. Neither can determine whether Nginx forwards the correct path or whether the client enables a control once a request finishes. For that purpose the integration workflow runs the actual containers together.
+\sub{An observed integration failure}
+In an early run the API returned successful health and schema responses, yet Chromium timed out waiting for an enabled sample button. The updated bootstrap enabled Angular zone-based change detection. A subsequent test could not locate the duration input through its DOM name. The template now binds the name attribute explicitly.
+
+The final browser test waits for the duration control, selects the supplied sample, waits for the loaded notice and submits the form. It checks the prediction response, counts ten probabilities and verifies the visible result heading. An uploaded screenshot provides visual evidence. This path caught behavior that successful compilation alone had missed.
+\sub{Container configuration}
+The Ansible inventory names the web, API and inference containers. The playbook uses the Docker connection plugin and executes a raw command as root. This avoids relying on a Python interpreter inside the web and PHP images. The package step checks for the diagnostic utility before invoking the package manager.
+
+A separate step executes the version command. Only installation reports a change. In the successful acceptance run all three containers reported one change on the first pass and zero on the second, with no unreachable hosts or failures.
+\sub{Table 6 \quad Playbook recap}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrr@{}}
+\toprule Container & Pass 1 & Pass 2 & Failed\\\midrule
+signal-web &1&0&0\\
+signal-api &1&0&0\\
+signal-engine &1&0&0\\\bottomrule
+\end{tabular*}
+\normalsize
+The counts refer to changed tasks in the integration job [6]. Rebuilding an image recreates the container and removes runtime changes. The playbook must run after replacement.
+\sub{Release evidence}
+The accepted revision advanced to the main branch. Ubuntu cloud-init waited for the release script, cloned the branch, built Compose and invoked Ansible. The instance reported its ready marker, followed by a successful public sample request.
+
+The initial rollout used this bootstrap path. A separate workflow step for future Systems Manager deployments requires repository configuration. It was skipped for this release. The observations do not establish unattended delivery of every future commit.
+\stopcols
+\note{\textbf{Evidence pointer}\quad \href{https://github.com/MAbdullahFawad/DevOps/commit/1a9fff693d53584e317321453427d0a174c7bae6}{Release 1a9fff6} \quad / \quad GitHub Actions acceptance job 156269468146.}
+\topic{15 \quad SYSTEM MEASUREMENTS}{What a prediction costs in elapsed time}
+\fig{latency}{13}{Sequential HTTP timings from the same Windows client. Each series follows one discarded warm-up. The vertical axis includes network transit, request handling and model execution.}
+\cols
+\sub{Protocol}
+We fetched the example from each service and used a persistent HTTP session to submit 31 identical requests sequentially. We discarded the first timing for each endpoint. A monotonic performance counter measured elapsed time around the HTTP request. We checked the response status and predicted class after each measurement.
+
+The local endpoint used Docker Desktop on Windows. The public endpoint ran on an Ubuntu 24.04 t3.small instance in Sydney with encrypted 12 GiB storage. The client was the same for both series. The two series ran consecutively, local first.
+
+\sub{Table 7 \quad Response time in ms}
+\small
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lrrrr@{}}
+\toprule Endpoint & Min & Median & P95 & Max\\\midrule
+Local &59.2&82.9&121.1&134.6\\
+Sydney &252.4&305.5&308.2&308.8\\\bottomrule
+\end{tabular*}
+\normalsize
+\sub{Interpretation}
+The difference in sample medians was approximately 223 ms. It includes different hardware, host scheduling, container overhead and network transit. These measurements cannot isolate the contribution of any one component. For the same reason, comparing the observed median with a batch estimator timing would answer a different question.
+
+All 60 measured requests returned the expected sample label. Repeated submission measures a narrow path through the application. It contributes no additional labeled observations to the classification experiment.
+
+The upper tail is especially uncertain. With 30 observations, the 95th percentile is interpolated near the largest few values. A capacity study should vary payloads, interleave endpoint order, record server timings, increase concurrency and repeat across several periods. This series supports no throughput guarantee or service-level commitment.
+\stopcols
+\topic{16 \quad DISCUSSION}{What the evidence supports}
+\cols
+\sub{Data integrity precedes performance}
+The largest numerical defect in the original exporter occurred before fitting. An index reset separated records from labels while preserving vector length. A generic smoke test could not see the discrepancy. Computing the retained target directly and checking the expected class vocabulary removed the failure mode for this export.
+
+The revised LightGBM result reproduces the archived multiclass score to the reported precision. Matching an aggregate is useful but weaker than verifying a frozen list of row identities and prediction probabilities. A future release should store a data fingerprint and a signed manifest alongside the model.
+\sub{A qualified ranking}
+The paired interval favors the boosted model over the depth-eight reference. The grouped refit retained a similar macro-F1, and a model without the nine derived fields also performed well. These findings provide little basis for treating the derived ratios as the primary explanation for the high score.
+
+The experiment deliberately retains the service, ports and some application metadata. These features can encode the structure of the testbed. Exact signature separation cannot rule out near duplicates, shared capture conditions or correlations between hosts. A chronological split and a holdout from another network would address different sources of optimism.
+\sub{Limits of a confident prediction}
+The rare-class analysis illustrates how the choice of denominator changes the conclusion. With a 0.99 threshold, every retained true MITM flow was correctly classified. Yet almost 59\% of the true MITM flows had been deferred. A report that publishes only accuracy among accepted cases would conceal the review burden.
+
+In this setting an analyst needs both workload and risk estimates. An operational validation could record how often each class is deferred, how long decisions take and whether a reviewer can correct errors with the available evidence.
+\sub{Threats to validity}
+The primary comparison uses one split and one model seed. The grouped check also uses one fold. Confidence intervals condition on the fixed models. The dataset is a public mirror and the labels were not independently adjudicated. Sample-based interface checks cannot establish reliability for every possible record. The timing series is short and was collected on one client.
+\sub{Conclusion}
+Correcting label alignment restored a ten-class task. On the resulting 38,095 test records, LightGBM reduced errors from 1,455 to 365 relative to the constrained tree. Macro-F1 remained above 96\% in the raw-field and grouped checks. The most important qualification is that MITM recall remained 76.92\%, while a confidence filter disproportionately deferred this class.
+
+The system delivered a reproducible sample response through PHP and Angular on both local Compose and EC2. The evidence supports a working research demonstrator. Prospective validation on different devices and capture periods remains necessary before decisions about live network activity.
+\stopcols
+\note{\textbf{Availability}\quad \href{https://github.com/MAbdullahFawad/DevOps}{Source, evaluation files and deployment scripts} \quad / \quad \href{http://13.211.35.29}{Public research demonstration}. The IPv4 address can change when the instance is stopped and started.}
+\topic{APPENDIX A \quad REPRODUCTION}{A record of the evaluation}
+\captext{Table 8}{Per-class test statistics for the corrected export. Support is the number of observed rows. The last column gives the change in F1 from the depth-eight tree in percentage points.}
+\begin{center}\small
+\begin{tabular*}{.99\linewidth}{@{\extracolsep{\fill}}lrrrrrr@{}}
+\toprule Class & Support & Predicted & Precision & Recall & F1 & Change\\\midrule
+Backdoor&3,742&3,742&.9995&.9995&.9995&+1.41\\
+DDoS&3,999&3,968&.9942&.9865&.9903&+4.68\\
+DoS&3,799&3,794&.9892&.9879&.9885&+0.23\\
+Injection&3,993&3,951&.9825&.9722&.9773&+3.48\\
+MITM&208&209&.7656&.7692&.7674&+20.07\\
+Normal&8,408&8,409&.9983&.9985&.9984&+0.99\\
+Password&3,972&3,956&.9960&.9919&.9939&+1.47\\
+Ransomware&2,947&2,952&.9983&1.0000&.9992&+2.97\\
+Scanning&4,000&4,018&.9905&.9950&.9928&+3.45\\
+XSS&3,027&3,096&.9651&.9871&.9760&+8.50\\\bottomrule
+\end{tabular*}
+\end{center}
+\cols
+\sub{Reproducing the fit}
+Use the repository root as the working directory. Install the two backend requirements files plus the datasets package in an isolated Python 3.12 environment. Run \path{make_bundle.py} to rebuild the model and the test-set report. Preserve a separate copy of the released bundle when comparing versions.
+
+The mirror revision is recorded in the loader. The first invariant is 190,474 retained records and ten classes. The next is a 152,379 by 47 training frame before encoding. The saved model and the transformed test rows should then recover the primary diagonal counts in Figure 6.
+\sub{Reproducing the analysis}
+Run \path{python paper/audit.py}. The script reloads the fitted estimator, constructs the same training and test partitions and fits the reference tree. It hashes the predictor rows, resamples the paired predictions and evaluates the confidence bins. It then fits the grouped and raw-field variants.
+
+The machine-readable outputs are \path{evaluation.json}, \path{paper/audit.json} and \path{paper/sensitivity.json}. Rows and columns follow the same class order as Table 8. A null macro score in the overlap subset denotes incomplete class support.
+\sub{Reproducing figures}
+The chart program requires Matplotlib and NumPy. Run \path{python paper/figures.py} after generating the analysis files. The archived latency values come from a separate client experiment. Rerunning the timing probe on another connection will naturally yield different values.
+
+Compile \path{Journal_Manuscript.tex} from the paper directory with Tectonic. The source bundle includes the vector figures and the captured application view so typesetting does not require retraining or a running server.
+\stopcols
+\topic{APPENDIX B \quad APPLICATION EVIDENCE}{What the deployed client displays}
+\begin{center}
+\includegraphics[height=7.55in,keepaspectratio]{console.png}
+\end{center}
+\captext{Figure 14}{Full-page Chromium capture of the Sydney deployment after a public sample submission. The displayed password category is a traffic label. The client also exposes the archived model rankings and class vocabulary.}
+\topic{APPENDIX C \quad SOURCES}{References and artifact notes}
+\cols
+\sub{Research literature}
+[1] N. Moustafa. A new distributed architecture for evaluating AI-based security systems at the edge: Network TON\_IoT datasets. \emph{Sustainable Cities and Society}, 72, 102994, 2021. \href{https://doi.org/10.1016/j.scs.2021.102994}{doi:10.1016/j.scs.2021.102994}.
+
+[2] codymlewis. \emph{TON\_IoT network}. Public dataset mirror, training partition. \href{https://huggingface.co/datasets/codymlewis/TON_IoT_network}{Dataset and repository history}. Revision prefix \texttt{b953d9388d2d}.
+
+[3] G. Ke, Q. Meng, T. Finley, T. Wang, W. Chen, W. Ma, Q. Ye and T.-Y. Liu. LightGBM: A highly efficient gradient boosting decision tree. \emph{Advances in Neural Information Processing Systems}, 30, 2017. \href{https://proceedings.neurips.cc/paper_files/paper/2017/hash/6449f44a102fde848669bdd9eb6b76fa-Abstract.html}{Proceedings article}.
+
+[4] C. Guo, G. Pleiss, Y. Sun and K. Q. Weinberger. On calibration of modern neural networks. \emph{Proceedings of the 34th International Conference on Machine Learning}, PMLR 70, pp. 1321--1330, 2017. \href{https://proceedings.mlr.press/v70/guo17a.html}{Proceedings article}.
+
+[5] Y. Geifman and R. El-Yaniv. Selective classification for deep neural networks. \emph{Advances in Neural Information Processing Systems}, 30, 2017. \href{https://proceedings.neurips.cc/paper/2017/hash/4a8423d5e91fda00bb7e46540e2b0cf1-Abstract.html}{Proceedings article}.
+\sub{Software and evidence}
+[6] M. Abdullah. \emph{Signal: TON-IoT research console}. Software, trained model and test artifacts. Air University, Islamabad, 2026. \href{https://github.com/MAbdullahFawad/DevOps}{GitHub repository}. Acceptance job \texttt{156269468146}.
+
+The dataset paper provides the testbed context. The public mirror is the data source used here. The LightGBM article describes the learning algorithm. References [4] and [5] motivate the calibration and selective prediction diagnostics. Their empirical findings are not transferred to the present dataset.
+\sub{Data and ethics}
+The analysis reused public benchmark records. The application test sent the target-free fixture through the deployed service. It did not collect production traffic or recruit human participants. The sample is included for reproducibility. A real network operator should review authorization and data minimization requirements before adapting the interface.
+\sub{Research integrity}
+The primary numbers come from a corrected export and new computations on the local mirror. Historical CSVs remain in the repository for provenance. The browser capture is evidence of one functional path. No external certification or peer review is claimed.
+
+AI-assisted coding and drafting supported the analysis, implementation and manuscript preparation. The included scripts, integer matrices and timing series allow independent checks of the numerical claims.
+\stopcols
+\note{\textbf{Correspondence}\quad Muhammad Abdullah \quad / \quad BS Software Engineering \quad / \quad Air University, Islamabad, Pakistan.}
 \end{document}

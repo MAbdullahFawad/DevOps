@@ -17,7 +17,14 @@ const assert = require("node:assert/strict");
     }
     await page.locator('summary').filter({hasText:'Research notebook'}).click();
     await credentials(alias);
+    for (const name of ['Register','Sign in']) {
+      const button = page.getByRole('button',{name,exact:true});
+      await button.hover();
+      assert.notEqual(...await button.evaluate(el=>[getComputedStyle(el).color,getComputedStyle(el).backgroundColor]));
+    }
     await click('Register');
+    const logout = page.getByRole('button',{name:'Sign out',exact:true});
+    assert.equal(await logout.evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(22, 87, 205)');
     await click('Sign out');
     await credentials(alias);
     await click('Sign in');

@@ -41,9 +41,14 @@ jobs:
         if: github.ref == 'refs/heads/main'
         with:
           path: frontend/dist/frontend/browser
+  integration:
+    uses: ./.github/workflows/integration-e2e.yml
+    permissions:
+      contents: read
+      id-token: write
   deploy:
     if: github.ref == 'refs/heads/main'
-    needs: [backend, frontend]
+    needs: [backend, frontend, integration]
     concurrency:
       group: github-pages
       cancel-in-progress: true

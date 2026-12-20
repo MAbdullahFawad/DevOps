@@ -21,4 +21,10 @@ jobs:
       - run: composer install --no-interaction
       - run: for file in *.php; do php -l "$file" || exit 1; done
       - run: vendor/bin/phpunit RoutesTest.php
-      - run: docker build .
+      - run: docker build -t signal-php:1.1.0 .
+      - run: docker save signal-php:1.1.0 | gzip > php-image.tar.gz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: php-image
+          path: backend-php/php-image.tar.gz
+          retention-days: 3

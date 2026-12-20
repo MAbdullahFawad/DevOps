@@ -1,5 +1,6 @@
 services:
   backend:
+    image: signal-backend:${SIGNAL_VERSION:-1.1.0}
     build: ./backend
     container_name: signal-engine
     restart: unless-stopped
@@ -12,16 +13,26 @@ services:
       - ./final_results_table.csv:/final_results_table.csv:ro
       - ./binary_model_comparison.csv:/binary_model_comparison.csv:ro
   php:
+    image: signal-php:${SIGNAL_VERSION:-1.1.0}
     build: ./backend-php
     container_name: signal-api
     restart: unless-stopped
     environment:
       ENGINE_URL: ${ENGINE_URL:-http://backend:5000}
       UI_ORIGIN: ${UI_ORIGIN:-http://localhost:4200}
+    volumes: [research:/data]
     depends_on: [backend]
   frontend:
+    image: signal-frontend:${SIGNAL_VERSION:-1.1.0}
     build: ./frontend
     container_name: signal-web
     restart: unless-stopped
-    ports: ["${WEB_PORT:-4200}:80"]
+    ports: ["${WEB_BIND:-127.0.0.1}:${WEB_PORT:-4200}:80"]
     depends_on: [php]
+
+networks:
+  default:
+    driver: bridge
+    name: ${COMPOSE_PROJECT_NAME:-signal}_research
+volumes:
+  research:

@@ -1,0 +1,7 @@
+signal.13-211-35-29.sslip.io {
+    reverse_proxy 127.0.0.1:8080
+}
+http://13.211.35.29 {
+    reverse_proxy 127.0.0.1:8080
+}
+

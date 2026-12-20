@@ -16,6 +16,7 @@ type PredictResult = {
   confidence: number;
   class_probabilities: Record<string, number>;
   model_name: string;
+  token?: string;
   disclaimer: string;
 };
 
@@ -123,7 +124,52 @@ export class AppComponent implements OnInit {
   };
   leaderboardMetric = "Macro-F1";
 
+  readonly accounts = !this.staticSite && (location.protocol === 'https:' || location.origin === 'http://localhost:4200');
+  user = '';
+  username = '';
+  secret = '';
+  message = '';
+  records: {id:number;label:string;created:string;score:number}[] = [];
+  detail: PredictResult | null = null;
+  saved = false;
+  auth(action: 'login'|'register'|'logout') {
+    this.message = '';
+    this.http.post<{user?:string}>('/api/'+action, action==='logout' ? {} :
+      {username:this.username,password:this.secret}).subscribe({
+      next: data => {
+        this.secret = this.username = '';
+        this.user = data.user || '';
+        this.records = [];
+        this.detail = null;
+        this.clearForm();
+        if(this.user) this.listRuns();
+      },
+      error: e => this.message = e.error?.error || 'Please try again.'
+    });
+  }
+  listRuns() {
+    this.http.get<typeof this.records>('/api/records').subscribe({
+      next: rows => this.records = rows,
+      error: () => { this.user=''; this.records=[]; this.detail=null; }
+    });
+  }
+  saveRun() {
+    this.http.post('/api/records', {token:this.result?.token}).subscribe({
+      next: () => {this.saved=true;this.listRuns();this.notice='Result saved to your notebook.';},
+      error: () => this.error='Sign in and analyze this flow again.'
+    });
+  }
+  viewRun(id:number) {
+    this.http.get<PredictResult>('/api/records/'+id).subscribe({
+      next: data => this.detail = data,
+      error: () => this.message='Record unavailable. Sign in again.'
+    });
+  }
   ngOnInit(): void {
+    if(this.accounts) this.http.get<{user:string}>('/api/session').subscribe({
+      next: data => {this.user=data.user || ''; if(this.user) this.listRuns();},
+      error: () => this.message='Notebook unavailable.'
+    });
     if (this.staticSite) {
       this.loadBenchmark();
       return;
@@ -265,6 +311,7 @@ export class AppComponent implements OnInit {
     this.result = null;
     this.http.post<PredictResult>("/api/predict", this.flow).subscribe({
       next: (result) => {
+        this.saved=false;
         this.result = result;
         this.busy = false;
         if (window.innerWidth < 850)

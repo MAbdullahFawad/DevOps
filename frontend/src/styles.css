@@ -79,3 +79,14 @@ p {
       border-color 0.16s;
   }
 }
+.notebook{margin:18px 0 0;padding:14px 18px;background:#f6f9ff;border:1px solid #dce6f6;border-radius:14px;font-size:14px;color:#193762}
+.notebook summary{cursor:pointer;font-weight:600}
+.notebook form{display:flex;gap:12px;align-items:end;flex-wrap:wrap;margin-top:18px}
+.notebook label{display:grid;gap:6px;max-width:100%}
+.notebook input{background:white;padding:10px;border:1px solid #b8c8df;border-radius:8px;min-width:0}
+.notebook button,.saveRun{padding:10px 15px;font:inherit;background:#1657cd;color:white;border-radius:9px;border:none;cursor:pointer}
+.notebook p,.notebook section,.notebook div{margin:14px 0 4px;line-height:1.6}
+.notebook .entry,.notebook span{display:inline-block;margin:4px;background:white;color:#173965;overflow-wrap:anywhere}
+.notebook .entry:hover{background:#dfebff}
+.saveRun{margin:0 0 16px}
+.saveRun:disabled{background:#286252}

@@ -78,6 +78,26 @@
   </div>
 </header>
 <main class="wrap">
+  <details class="notebook" *ngIf="accounts">
+    <summary>Research notebook · {{user || 'Sign in or register'}}</summary>
+    <form *ngIf="!user" (ngSubmit)="auth('login')">
+      <label>Username<input name="username" autocomplete="username" [(ngModel)]="username" /></label>
+      <label>Password<input name="secret" type="password" autocomplete="current-password" [(ngModel)]="secret" /></label>
+      <button type="submit">Sign in</button>
+      <button type="button" (click)="auth('register')">Register</button>
+    </form>
+    <p *ngIf="!user">Use a demo alias and a unique password of 12–72 bytes. Save public benchmark results only.</p>
+    <div *ngIf="user">
+      <button (click)="auth('logout')">Sign out</button>
+      <p>{{records.length ? 'Recent predictions · UTC' : 'Analyze a sample and save your first result.'}}</p>
+      <button class="entry" *ngFor="let row of records" (click)="viewRun(row.id)">#{{row.id}} · {{row.label}} · {{probability(row.score)}} · {{row.created}}</button>
+      <section *ngIf="detail" aria-live="polite">
+        <h3>Saved prediction · {{detail.predicted_attack_type}}</h3>
+        <span *ngFor="let item of detail.class_probabilities | keyvalue">{{item.key}} {{probability(item.value)}} </span>
+      </section>
+    </div>
+    <p role="alert" *ngIf="message">{{message}}</p>
+  </details>
   <section class="intro" aria-labelledby="title">
     <div class="art" aria-hidden="true"></div>
     <div>
@@ -349,6 +369,7 @@
         </p>
       </div>
       <div class="result" *ngIf="result">
+        <button class="saveRun" *ngIf="user" (click)="saveRun()" [disabled]="saved">{{saved ? 'Saved to notebook' : 'Save result'}}</button>
         <div class="verdict">
           <div>
             <small>Predicted class</small>

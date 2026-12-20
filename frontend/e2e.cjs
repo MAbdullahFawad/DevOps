@@ -1,12 +1,27 @@
 const { chromium } = require("playwright");
 const assert = require("node:assert/strict");
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({channel:process.env.DEMO_CHROME});
   try {
+    const base = process.env.SIGNAL_URL || 'http://localhost:4200';
     const page = await browser.newPage();
     page.on("pageerror", (e) => console.error(e));
     page.on("console", (msg) => console.log(msg.text()));
-    await page.goto("http://localhost:4200");
+    await page.goto(base);
+    const alias='demo_'+Date.now();
+    const password=require('crypto').randomBytes(16).toString('hex');
+    const click = name => page.getByRole('button',{name,exact:true}).click();
+    async function credentials(name) {
+      await page.locator('[name=username]').fill(name);
+      await page.locator('[name=secret]').fill(password);
+    }
+    await page.locator('summary').filter({hasText:'Research notebook'}).click();
+    await credentials(alias);
+    await click('Register');
+    await click('Sign out');
+    await credentials(alias);
+    await click('Sign in');
+    await page.getByText('Sign out',{exact:true}).waitFor();
     await page.locator("input[name=duration]").waitFor();
     await page.getByRole("button", { name: /Load sample/ }).click();
     await page.getByText(/Benchmark sample loaded/).waitFor();
@@ -25,6 +40,10 @@ const assert = require("node:assert/strict");
         .evaluate((el) => getComputedStyle(el).backgroundColor),
       "rgb(255, 255, 255)",
     );
+    await click('Save result');
+    await page.locator('.entry').first().click();
+    await page.getByText('Saved prediction · password').waitFor();
+    const id=(await page.locator('.entry').first().innerText()).match(/#(\d+)/)[1];
     await page.screenshot({ path: "flow.png", fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(
@@ -33,6 +52,14 @@ const assert = require("node:assert/strict");
     );
     await page.locator("input[name=duration]").fill("0.51");
     await page.locator(".prob-row").first().waitFor({ state: "detached" });
+    await click('Sign out');
+    await credentials(alias+'_b');
+    await click('Register');
+    await page.getByText('Sign out',{exact:true}).waitFor();
+    assert.equal((await page.request.get(base+'/api/records/'+id)).status(),404);
+    await click('Sign out');
+    await page.locator('[name=username]').waitFor();
+    assert.equal((await page.request.get(base+'/api/records')).status(),401);
   } finally {
     await browser.close();
   }
@@ -40,3 +67,4 @@ const assert = require("node:assert/strict");
   console.error(e);
   process.exitCode = 1;
 });
+

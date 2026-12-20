@@ -1,6 +1,6 @@
 # Signal | TON-IoT network flow analysis
 
-Muhammad Abdullah · 232052 · Air University Islamabad
+Muhammad Abdullah Fawad · 232052 · Air University Islamabad
 
 [EC2 demo](http://13.211.35.29) · [Manuscript](paper/Journal_Manuscript.pdf) · [Actions](https://github.com/MAbdullahFawad/DevOps/actions)
 
@@ -35,4 +35,4 @@ Angular 22 builds into Nginx. Nginx forwards /api to Apache and PHP 8.3. PHP che
 * [Integration](.github/workflows/integration-e2e.yml) starts Compose, waits for the schema, submits a sample in Chromium, validates the result and uploads a screenshot. It runs Ansible twice. Any failure blocks the dependent deployment job. GitHub Pages hosts a static preview only.
 * The initial Sydney deployment uses Ubuntu 24.04, t3.small, 12 GiB encrypted gp3 and a dedicated security group with TCP 80 inbound. Cloud-init installs docker.io, docker-compose-v2 and ansible, waits for the reviewed main release, clones into /opt/signal and runs bash deploy.sh as root. The optional subsequent SSM job requires SIGNAL_INSTANCE and SIGNAL_ROLE repository variables, a scoped OIDC role and SSM-managed host. No access keys are stored here.
 * On a Linux Docker host with Ansible and community.docker installed, run `cd ansible` then `ansible-playbook -i inventory.ini install_monitoring.yml` twice. The second recap should show changed=0 for signal-api, signal-web and signal-engine. Repeat after replacing containers.
-* For the 21-page two-column study, import [the complete LaTeX bundle](paper/Signal-Overleaf.zip) into Overleaf or run `tectonic paper/Journal_Manuscript.tex`. The older paper/main.tex is historical. See paper/audit.py for paired bootstrap, grouped refit, calibration and feature ablation. Run python paper/figures.py after the audit to regenerate the vector plots. Run python paper/probe.py with Playwright and Chrome installed to repeat HTTP measurements and browser checks on the public fixture. This overwrites the timing file. No journal submission is implied.
+* For the 15-page IEEEtran two-column study, import [the complete LaTeX bundle](paper/Signal-Overleaf.zip) into Overleaf or run `tectonic paper/Journal_Manuscript.tex`. The older paper/main.tex is historical. See paper/audit.py for paired bootstrap, grouped refit, calibration and feature ablation. Run python paper/figures.py after the audit to regenerate the vector plots. Run python paper/probe.py with Playwright and Chrome installed to repeat HTTP measurements and browser checks on the public fixture. This overwrites the timing file. No journal submission is implied.

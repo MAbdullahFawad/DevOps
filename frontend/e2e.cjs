@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
  const browser = await chromium.launch();
  try {
    const page = await browser.newPage();
-   page.on("pageerror",e=>console.error(e)); await page.goto('http://localhost:4200');
+   page.on("pageerror",e=>console.error(e)); page.on("console",msg=>console.log(msg.text())); await page.goto('http://localhost:4200');
    await page.locator('input[name=duration]').waitFor();
    await page.getByRole('button',{name:/Load sample/}).click();
    await page.getByText(/Benchmark sample loaded/).waitFor();
@@ -17,4 +17,5 @@ const assert = require('node:assert/strict');
    await page.screenshot({path:'flow.png',fullPage:true});
  } finally {await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
+
 

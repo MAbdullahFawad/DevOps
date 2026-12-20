@@ -61,7 +61,7 @@
           <div class="fields">
             <label class="field" *ngFor="let f of trafficFields; trackBy: trackByField">
               <span class="field-name">{{ label(f) }}</span>
-              <input type="number" step="any" [name]="f" required [(ngModel)]="flow[f]" [placeholder]="hint(f)">
+              <input type="number" step="any" [name]="f" [attr.name]="f" required [(ngModel)]="flow[f]" [placeholder]="hint(f)">
             </label>
           </div>
 
@@ -69,11 +69,11 @@
           <div class="fields">
             <label class="field" *ngFor="let f of connFields; trackBy: trackByField">
               <span class="field-name">{{ label(f) }}</span>
-              <select *ngIf="options(f); else connInput" [name]="f" required [(ngModel)]="flow[f]">
+              <select *ngIf="options(f); else connInput" [name]="f" [attr.name]="f" required [(ngModel)]="flow[f]">
                 <option *ngFor="let o of options(f)" [value]="o">{{ o }}</option>
               </select>
               <ng-template #connInput>
-                <input type="number" step="any" [name]="f" required [(ngModel)]="flow[f]" [placeholder]="hint(f)">
+                <input type="number" step="any" [name]="f" [attr.name]="f" required [(ngModel)]="flow[f]" [placeholder]="hint(f)">
               </ng-template>
             </label>
           </div>
@@ -150,7 +150,7 @@
     </section>
 
     <!-- ================= LEADERBOARD ================= -->
-    <section class="card glass leaderboard reveal" id="leaderboard" *ngIf="leaderboard.length">
+    <section class="card glass leaderboard" id="leaderboard" *ngIf="leaderboard.length">
       <div class="card-head">
         <div>
           <h2>Model leaderboard</h2>
@@ -191,3 +191,4 @@
     </footer>
   </main>
 </div>
+

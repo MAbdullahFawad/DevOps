@@ -1,194 +1,438 @@
-<div class="ambient" aria-hidden="true"></div>
-
-<div class="shell">
-  <header class="topnav">
-    <div class="brand">
-      <span class="brand-mark"><i></i><i></i><i></i></span>
-      <div class="brand-text">
-        <strong>signal<span class="accent">/</span>console</strong>
-        <small>TON-IoT intrusion detection</small>
-      </div>
-    </div>
-    <nav class="nav-links">
-      <a href="#console">Console</a>
-      <a href="#leaderboard">Leaderboard</a>
-      <a href="#taxonomy">Taxonomy</a>
+<a class="skip" href="#console">Skip to analyzer</a>
+<header>
+  <div class="wrap nav">
+    <a class="brand" href="./"
+      ><svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+        <rect
+          x="2"
+          y="13.0"
+          width="4.6"
+          height="10"
+          rx="2.3"
+          fill="currentColor"
+        />
+        <rect
+          x="9"
+          y="7.5"
+          width="4.6"
+          height="21"
+          rx="2.3"
+          fill="currentColor"
+        />
+        <rect
+          x="16"
+          y="2.0"
+          width="4.6"
+          height="32"
+          rx="2.3"
+          fill="currentColor"
+        />
+        <rect
+          x="23"
+          y="9.0"
+          width="4.6"
+          height="18"
+          rx="2.3"
+          fill="currentColor"
+        />
+        <rect
+          x="30"
+          y="13.5"
+          width="4.6"
+          height="9"
+          rx="2.3"
+          fill="currentColor"
+        /></svg
+      >Signal</a
+    >
+    <nav>
+      <a href="#console">Analyzer</a><a href="#leaderboard">Benchmarks</a
+      ><a href="#taxonomy">Classes</a>
     </nav>
-    <div class="nav-status">
-      <span class="pill" [class.pill-ok]="apiOnline" [class.pill-warn]="!apiOnline && !checking" [class.pill-muted]="checking">
-        <i class="dot"></i>{{ staticSite ? 'STATIC' : checking ? 'CONNECTING' : apiOnline ? 'API ONLINE' : 'API OFFLINE' }}
-      </span>
-      <span class="pill" [class.pill-ok]="ready" [class.pill-muted]="!ready">
-        <i class="dot"></i>{{ ready ? 'MODEL READY' : 'SETUP' }}
-      </span>
+    <a
+      class="paper"
+      href="Journal_Manuscript.pdf"
+      target="_blank"
+      rel="noopener"
+      ><svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.75"
+      >
+        <path d="M6 3h8l5 5v13H5V3h1 M14 3v6h5 M9 13h6 M9 17h4" /></svg
+      >Research paper<svg
+        aria-hidden="true"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        stroke-width="1.75"
+      >
+        <path d="M6 18 18 6M7 6h11v11" /></svg
+    ></a>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro" aria-labelledby="title">
+    <div class="art" aria-hidden="true"></div>
+    <div>
+      <div class="eyebrow">
+        <i [class.online]="ready"></i
+        >{{
+          staticSite
+            ? "Static preview"
+            : checking
+              ? "Connecting…"
+              : ready
+                ? "Model online"
+                : "Model offline"
+        }}
+        <b>·</b> LightGBM
+      </div>
+      <h1 id="title">Flow analyzer</h1>
+      <p>
+        Classify a network connection and compare probabilities across ten
+        traffic classes.
+      </p>
     </div>
-  </header>
-
-  <main class="page">
-    <!-- ================= HERO ================= -->
-    <section class="hero reveal">
-      <div class="hero-copy">
-        <p class="eyebrow">TON-IOT &nbsp; / &nbsp; NETWORK RESEARCH LAB</p>
-        <h1>Network flow<br><span class="grad">analyzer</span></h1>
-        <p class="lede">Classify one connection with LightGBM and inspect the probability of each traffic class.</p>
-        <a href="#console" class="btn btn-primary">Inspect a flow ↓</a>
-        <a href="Journal_Manuscript.pdf" class="btn btn-ghost">Research paper ↗</a>
-      </div>
-      <div class="scope">
-        <canvas #netCanvas class="netviz" aria-hidden="true"></canvas>
-        <div class="readout"><small>LIGHTGBM &nbsp; / &nbsp; LOCAL FIT</small><strong>96.83%</strong>Macro-F1 · 10 classes</div>
-      </div>
-    </section>
-
-    <!-- ================= CONSOLE ================= -->
-    <section class="grid reveal" id="console">
-      <div class="card glass">
-        <div class="card-head">
-          <div>
-            <h2>Flow input</h2>
-            <p>One Zeek-style network flow record.</p>
-          </div>
-          <div class="card-actions">
-            <button type="button" class="btn btn-ghost" (click)="loadSample()" [disabled]="!ready || loadingSample">
-              {{ loadingSample ? 'Loading…' : '⌁ Load sample' }}
-            </button>
-            <button type="button" class="btn btn-ghost" (click)="clearForm()">Clear</button>
-          </div>
+  </section>
+  <section id="console" class="workspace">
+    <article class="card editor">
+      <div class="card-head">
+        <h2>Flow details</h2>
+        <div class="actions">
+          <button
+            class="load"
+            (click)="loadSample()"
+            [disabled]="!ready || busy || loadingSample"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+            >
+              <path
+                d="M4 6c0-4 16-4 16 0s-16 4-16 0v12c0 4 16 4 16 0V6 M4 12c0 4 16 4 16 0"
+              /></svg
+            >{{ loadingSample ? "Loading…" : "Load sample" }}
+          </button>
+          <button
+            (click)="clearForm()"
+            [disabled]="busy || loadingSample"
+            aria-label="Clear all fields"
+            title="Clear all fields"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+            >
+              <path d="M3 11a9 9 0 1 1 3 8M3 4v7h7" />
+            </svg>
+          </button>
         </div>
-
-        <form (ngSubmit)="submit()" #flowForm="ngForm">
+      </div>
+      <p class="error" role="alert" *ngIf="error">{{ error }}</p>
+      <p *ngIf="!ready" class="offline">
+        {{
+          checking
+            ? "Loading inputs…"
+            : staticSite
+              ? "This preview shows saved results."
+              : "The prediction service is unavailable."
+        }}
+        <a *ngIf="staticSite" href="http://13.211.35.29"
+          >Open live analyzer ↗</a
+        >
+      </p>
+      <form
+        *ngIf="ready"
+        (ngSubmit)="submit()"
+        #flowForm="ngForm"
+        (input)="edited()"
+      >
+        <fieldset [disabled]="busy || loadingSample">
           <p class="group-label">Traffic profile</p>
           <div class="fields">
-            <label class="field" *ngFor="let f of trafficFields; trackBy: trackByField">
+            <label
+              class="field"
+              *ngFor="let f of trafficFields; trackBy: trackByField"
+            >
               <span class="field-name">{{ label(f) }}</span>
-              <input type="number" step="any" [name]="f" [attr.name]="f" required [(ngModel)]="flow[f]" [placeholder]="hint(f)">
+              <input
+                type="number"
+                min="0"
+                [max]="f.endsWith('port') ? 65535 : null"
+                [step]="f === 'duration' ? 'any' : '1'"
+                [name]="f"
+                [attr.name]="f"
+                required
+                [(ngModel)]="flow[f]"
+                [placeholder]="hint(f)"
+              />
             </label>
           </div>
 
           <p class="group-label">Connection</p>
           <div class="fields">
-            <label class="field" *ngFor="let f of connFields; trackBy: trackByField">
+            <label
+              class="field"
+              *ngFor="let f of connFields; trackBy: trackByField"
+            >
               <span class="field-name">{{ label(f) }}</span>
-              <select *ngIf="options(f); else connInput" [name]="f" [attr.name]="f" required [(ngModel)]="flow[f]">
-                <option *ngFor="let o of options(f)" [value]="o">{{ o }}</option>
+              <select
+                *ngIf="options(f); else connInput"
+                [name]="f"
+                [attr.name]="f"
+                required
+                [(ngModel)]="flow[f]"
+              >
+                <option value="" disabled>Select…</option>
+                <option *ngFor="let o of options(f)" [value]="o">
+                  {{ o }}
+                </option>
               </select>
               <ng-template #connInput>
-                <input type="number" step="any" [name]="f" [attr.name]="f" required [(ngModel)]="flow[f]" [placeholder]="hint(f)">
+                <input
+                  type="number"
+                  min="0"
+                  [max]="f.endsWith('port') ? 65535 : null"
+                  [step]="f === 'duration' ? 'any' : '1'"
+                  [name]="f"
+                  [attr.name]="f"
+                  required
+                  [(ngModel)]="flow[f]"
+                  [placeholder]="hint(f)"
+                />
               </ng-template>
             </label>
           </div>
 
           <details class="advanced" *ngIf="advancedFields.length">
-            <summary>Advanced fields <span class="count">{{ advancedFields.length }} required</span></summary>
+            <summary>
+              Advanced fields
+              <span class="count">{{ advancedFields.length }} required</span>
+            </summary>
             <div class="fields">
-              <label class="field" *ngFor="let f of advancedFields; trackBy: trackByField">
-                <span class="field-name">{{ label(f) }} <em class="num-tag" *ngIf="isNumeric(f)">num</em></span>
-                <input *ngIf="isNumeric(f)" type="number" step="any" [name]="'a_' + f" required [(ngModel)]="flow[f]" [placeholder]="hint(f)">
-                <input *ngIf="!isNumeric(f)" type="text" [name]="'a_' + f" required [(ngModel)]="flow[f]" [placeholder]="hint(f)">
+              <label
+                class="field"
+                *ngFor="let f of advancedFields; trackBy: trackByField"
+              >
+                <span class="field-name"
+                  >{{ label(f) }}
+                  <em class="num-tag" *ngIf="isNumeric(f)">num</em></span
+                >
+                <input
+                  *ngIf="isNumeric(f)"
+                  type="number"
+                  step="any"
+                  [name]="'a_' + f"
+                  required
+                  [(ngModel)]="flow[f]"
+                  [placeholder]="hint(f)"
+                />
+                <input
+                  *ngIf="!isNumeric(f)"
+                  type="text"
+                  [name]="'a_' + f"
+                  required
+                  [(ngModel)]="flow[f]"
+                  [placeholder]="hint(f)"
+                />
               </label>
             </div>
           </details>
-
-          <div class="form-foot">
-            <p class="privacy"><span class="lock">⌑</span> Use public sample data only.</p>
-            <button class="btn btn-primary" type="submit" [disabled]="!ready || busy || flowForm.invalid">
-              {{ busy ? 'Analyzing…' : 'Analyze flow' }}<span class="arrow">→</span>
-            </button>
-          </div>
-        </form>
-
-        <p class="notice" *ngIf="notice">{{ notice }}</p>
-        <p class="error" *ngIf="error"><span>▲</span> {{ error }}</p>
+        </fieldset>
+        <div class="form-foot">
+          <p role="status">{{ notice || "Use public sample data only." }}</p>
+          <button
+            class="primary"
+            type="submit"
+            [disabled]="busy || loadingSample || flowForm.invalid"
+          >
+            {{ busy ? "Analyzing…" : "Analyze flow"
+            }}<svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              stroke-width="1.75"
+            >
+              <path d="M4 12h16m-6-6 6 6-6 6" />
+            </svg>
+          </button>
+        </div>
+      </form>
+    </article>
+    <article class="card prediction" id="prediction" aria-live="polite">
+      <div class="card-head">
+        <h2>Prediction</h2>
+        <span class="small">10 classes</span>
       </div>
-
-      <div class="card glass result-card">
-        <div class="card-head">
+      <div class="empty" *ngIf="!result">
+        <div class="orb" [class.busy]="busy">
+          <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+            <rect
+              x="2"
+              y="13.0"
+              width="4.6"
+              height="10"
+              rx="2.3"
+              fill="currentColor"
+            />
+            <rect
+              x="9"
+              y="7.5"
+              width="4.6"
+              height="21"
+              rx="2.3"
+              fill="currentColor"
+            />
+            <rect
+              x="16"
+              y="2.0"
+              width="4.6"
+              height="32"
+              rx="2.3"
+              fill="currentColor"
+            />
+            <rect
+              x="23"
+              y="9.0"
+              width="4.6"
+              height="18"
+              rx="2.3"
+              fill="currentColor"
+            />
+            <rect
+              x="30"
+              y="13.5"
+              width="4.6"
+              height="9"
+              rx="2.3"
+              fill="currentColor"
+            />
+          </svg>
+        </div>
+        <h3>
+          {{
+            busy
+              ? "Analyzing flow…"
+              : ready
+                ? "Ready for a flow"
+                : "Waiting for model"
+          }}
+        </h3>
+        <p>
+          {{
+            busy
+              ? "Computing class probabilities."
+              : ready
+                ? "Load a sample or complete the form to see the predicted class and confidence."
+                : "The analyzer needs a live connection."
+          }}
+        </p>
+      </div>
+      <div class="result" *ngIf="result">
+        <div class="verdict">
           <div>
-            <h2>Verdict</h2>
-            <p>Live model output.</p>
+            <small>Predicted class</small>
+            <h3>{{ result.predicted_attack_type }}</h3>
           </div>
-          <span class="state-tag" [class.ok]="ready" [class.muted]="!ready">{{ ready ? 'LIVE' : 'STANDBY' }}</span>
-        </div>
-
-        <div class="result-empty" *ngIf="!result">
-          <div class="empty-ring"><span>⌁</span></div>
-          <h3>{{ ready ? 'Awaiting a flow' : 'Model not loaded' }}</h3>
-          <p *ngIf="ready">Load the benchmark sample or enter values, then analyze.</p>
-          <p *ngIf="!ready && apiOnline">API online — the trained bundle is missing. Run the notebook, then restart Flask.</p>
-          <p *ngIf="!apiOnline && !staticSite">Inference unavailable. Check the Compose services.</p>
-          <p *ngIf="staticSite">Static Pages build — open the Compose deployment for inference.</p>
-        </div>
-
-        <div class="result-body" *ngIf="result">
-          <div class="verdict" [class.benign]="isBenign" [class.attack]="!isBenign">
-            <div>
-              <span class="verdict-label">{{ isBenign ? 'BENIGN TRAFFIC' : 'MALICIOUS TRAFFIC' }}</span>
-              <h3>{{ result.predicted_attack_type }}</h3>
-            </div>
-            <div class="confidence">
-              <svg viewBox="0 0 80 80" class="ring">
-                <circle cx="40" cy="40" r="34" class="ring-bg"/>
-                <circle cx="40" cy="40" r="34" class="ring-fg" [class.benign]="isBenign" [class.attack]="!isBenign"
-                        [style.stroke-dasharray]="(213.6 * confidence / 100) + ' 213.6'"/>
-              </svg>
-              <b>{{ confidence }}%</b>
-            </div>
+          <div>
+            <small>Confidence</small
+            ><strong>{{ probability(result.confidence) }}</strong>
           </div>
-
-          <div class="prob-block">
-            <p class="group-label">Class probabilities</p>
-            <div class="prob-row" *ngFor="let item of sortedProbabilities | slice:0:6">
-              <span class="prob-name" [class.top]="item[0] === result.predicted_attack_type">{{ item[0] }}</span>
-              <div class="prob-track"><i [style.width.%]="item[1] * 100"></i></div>
-              <span class="prob-val">{{ item[1] * 100 | number:'1.1-1' }}%</span>
-            </div>
-          </div>
-
-          <p class="disclaimer">{{ result.disclaimer }}<br><span>model: {{ result.model_name }}</span></p>
         </div>
-      </div>
-    </section>
-
-    <!-- ================= LEADERBOARD ================= -->
-    <section class="card glass leaderboard" id="leaderboard" *ngIf="leaderboard.length">
-      <div class="card-head">
-        <div>
-          <h2>Model leaderboard</h2>
-          <p>Ten-class benchmark · 38,095 held-out flows.</p>
+        <p class="group-label">Class probabilities</p>
+        <div class="prob-row" *ngFor="let item of sortedProbabilities">
+          <span>{{ item[0] }}</span>
+          <div class="track"><i [style.width.%]="item[1] * 100"></i></div>
+          <span>{{ probability(item[1]) }}</span>
         </div>
-        <div class="metric-toggle">
-          <button *ngFor="let m of ['Macro-F1','Accuracy','ROC-AUC']" class="chip-btn"
-                  [class.active]="leaderboardMetric === m" (click)="leaderboardMetric = m">{{ m }}</button>
-        </div>
+        <p class="fine">
+          Model estimates for research use. Verify before taking action.
+        </p>
       </div>
-      <div class="bars">
-        <div class="bar-row" *ngFor="let r of leaderboard">
-          <span class="bar-name">{{ r.name }}</span>
-          <div class="bar-track"><i [style.width.%]="barWidth(r.value)"></i></div>
-          <span class="bar-val">{{ fmtPct(r.value) }}</span>
-        </div>
+      <div class="model">
+        <span>Model</span><b>LightGBM</b><span>Dataset</span><b>TON_IoT</b
+        ><span>Test macro-F1</span><b>96.83%</b>
       </div>
-    </section>
+    </article>
+  </section>
+  <section class="card glass leaderboard" id="leaderboard">
+    <div class="card-head">
+      <div>
+        <h2>Model benchmarks</h2>
+        <p>Archived results on 38,095 test flows.</p>
+      </div>
+      <div class="metric-toggle">
+        <button
+          *ngFor="let m of ['Macro-F1', 'Accuracy', 'ROC-AUC']"
+          class="chip-btn"
+          [attr.aria-pressed]="leaderboardMetric === m"
+          [class.active]="leaderboardMetric === m"
+          (click)="leaderboardMetric = m"
+        >
+          {{ m }}
+        </button>
+      </div>
+    </div>
+    <p *ngIf="!leaderboard.length">Benchmark data unavailable.</p>
+    <div class="bars">
+      <div class="bar-row" *ngFor="let r of leaderboard">
+        <span class="bar-name">{{ r.name }}</span>
+        <div class="bar-track"><i [style.width.%]="r.value * 100"></i></div>
+        <span class="bar-val">{{ fmtPct(r.value) }}</span>
+      </div>
+    </div>
+  </section>
 
-    <!-- ================= TAXONOMY ================= -->
-    <section class="card glass taxonomy reveal" id="taxonomy">
-      <div class="card-head">
-        <div>
-          <h2>Attack taxonomy</h2>
-          <p>The classes of the TON-IoT <code>type</code> target.</p>
-        </div>
-        <a class="btn btn-ghost" href="https://huggingface.co/datasets/codymlewis/TON_IoT_network" target="_blank" rel="noreferrer">Dataset ↗</a>
+  <!-- ================= TAXONOMY ================= -->
+  <section class="card glass taxonomy reveal" id="taxonomy">
+    <div class="card-head">
+      <div>
+        <h2>Traffic classes</h2>
+        <p>Nine attack categories and normal traffic.</p>
       </div>
-      <div class="chips">
-        <span class="chip" *ngFor="let c of taxonomy">{{ c }}</span>
-      </div>
-    </section>
+      <a
+        class="btn btn-ghost"
+        href="https://huggingface.co/datasets/codymlewis/TON_IoT_network"
+        target="_blank"
+        rel="noreferrer"
+        >Dataset ↗</a
+      >
+    </div>
+    <div class="chips">
+      <span class="chip" *ngFor="let c of taxonomy">{{ c }}</span>
+    </div>
+  </section>
 
-    <footer class="foot">
-      <span>signal/console — research benchmark · not a production security decision</span>
-      <span class="foot-right">Muhammad Abdullah · 232052 · Air University Islamabad</span>
-      <a href="https://github.com/MAbdullahFawad/DevOps" target="_blank" rel="noreferrer">GitHub ↗</a>
-    </footer>
-  </main>
-</div>
-
+  <footer class="foot">
+    <span>Signal · TON_IoT</span>
+    <span class="foot-right"
+      >Muhammad Abdullah · 232052 · Air University Islamabad</span
+    >
+    <a
+      href="https://github.com/MAbdullahFawad/DevOps"
+      target="_blank"
+      rel="noreferrer"
+      >GitHub ↗</a
+    >
+  </footer>
+</main>

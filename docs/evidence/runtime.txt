@@ -1,0 +1,19 @@
+NAME            IMAGE                   COMMAND                  SERVICE    CREATED          STATUS                  PORTS
+signal-api      signal-php:1.1.0        "docker-php-entrypoi…"   php        3 seconds ago    Up 1 second             80/tcp
+signal-engine   signal-backend:1.1.0    "gunicorn -b 0.0.0.0…"   backend    13 seconds ago   Up 1 second             5000/tcp
+signal-web      signal-frontend:1.1.0   "/docker-entrypoint.…"   frontend   2 seconds ago    Up Less than a second   127.0.0.1:8080->80/tcp
+
+PLAY RECAP *********************************************************************
+signal-api                 : ok=3    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+signal-engine              : ok=3    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+signal-web                 : ok=3    changed=1    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+
+PLAY RECAP *********************************************************************
+signal-api                 : ok=3    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+signal-engine              : ok=3    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+signal-web                 : ok=3    changed=0    unreachable=0    failed=0    skipped=0    rescued=0    ignored=0
+
+{"features":47,"model_name":"LightGBM","model_ready":true,"status":"ok"}
+aafbba2a35ceb10b2354b5745f024ae64cc32c93efb3a812769c322b067c835d  -
+Verified the new manuscript and API at https://signal.13-211-35-29.sslip.io

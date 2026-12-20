@@ -1,0 +1,4 @@
+NAME            IMAGE                   COMMAND                  SERVICE    CREATED         STATUS         PORTS
+signal-api      signal-php:1.1.0        "docker-php-entrypoi…"   php        5 minutes ago   Up 5 minutes   80/tcp
+signal-engine   signal-backend:1.1.0    "gunicorn -b 0.0.0.0…"   backend    5 minutes ago   Up 5 minutes   5000/tcp
+signal-web      signal-frontend:1.1.0   "/docker-entrypoint.…"   frontend   5 minutes ago   Up 5 minutes   127.0.0.1:4200->80/tcp
